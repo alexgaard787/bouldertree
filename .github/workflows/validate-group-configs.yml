@@ -43,6 +43,12 @@ jobs:
       - name: Check committed fork and regional site match a fresh build
         run: npm run check:generated
 
+      - name: "Beta V2 multi-page site: tests (CSP, links, JSON-LD, anonymity, meetings feed)"
+        run: npm run test:beta
+
+      - name: "Beta V2 multi-page site matches a fresh build"
+        run: npm run check:beta
+
       - name: "Flyer archival tests (Automation #6)"
         run: npm run test:archive
 

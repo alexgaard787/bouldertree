@@ -1,0 +1,48 @@
+# One-button rebuild for volunteers who edit data on github.com (no command line needed).
+# How to use: edit a file in platforms/regional-site/data/ or forks/<group>/group.json on a branch,
+# then open Actions -> "Rebuild pages" -> Run workflow -> pick that branch -> Run.
+# It regenerates every page, runs all the guardrail tests, and commits the rebuilt pages to the branch
+# only if every test passes. It never runs on main by itself and never publishes anything.
+name: Rebuild pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    name: Regenerate pages and run all checks
+    runs-on: ubuntu-latest
+    if: github.ref != 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: apps/group-bootstrapper
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/group-bootstrapper/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Regenerate group pages, the regional page and the beta site
+        run: npm run build
+
+      - name: Run every guardrail test (anonymity, links, structured data, freshness)
+        run: npm run test:all
+
+      - name: Commit the rebuilt pages (only if something changed)
+        working-directory: .
+        run: |
+          git config user.name "bouldertree-bot"
+          git config user.email "bouldertree@users.noreply.github.com"
+          git add forks platforms/regional-site/site platforms/regional-site/beta-site
+          if git diff --cached --quiet; then echo "Pages were already up to date."; else git commit -m "Rebuild generated pages" && git push; fi

@@ -11,7 +11,7 @@
     "bootstrap": "node scripts/bootstrap-group.js",
     "build:forks": "node scripts/bootstrap-group.js examples/bottom-line-club-101.v2.json",
     "build:region": "node scripts/build-region.js",
-    "build": "npm run build:forks && npm run build:region",
+    "build": "npm run build:forks && npm run build:region && npm run build:beta",
     "test:bootstrap": "node scripts/test-bootstrap-group.js",
     "check:generated": "node scripts/bootstrap-group.js examples/bottom-line-club-101.v2.json --check && node scripts/build-region.js --check",
     "archive:flyers": "node ../../platforms/regional-site/scripts/archive-flyers.js",
@@ -21,7 +21,10 @@
     "test:metrics": "node --test ../../platforms/regional-site/scripts/test-metrics-rollup.js",
     "test:bridge": "node --test ../../platforms/regional-site/automations/callback-bridge/test/bridge.test.js",
     "check:hygiene": "node scripts/check-repo-hygiene.mjs",
-    "test:all": "npm test && npm run test:harness && npm run test:bootstrap && npm run check:generated && npm run test:archive && npm run check:archive && npm run test:anon-triage && npm run test:metrics && npm run test:bridge && npm run check:hygiene"
+    "test:all": "npm test && npm run test:harness && npm run test:bootstrap && npm run check:generated && npm run test:beta && npm run check:beta && npm run test:archive && npm run check:archive && npm run test:anon-triage && npm run test:metrics && npm run test:bridge && npm run check:hygiene",
+    "build:beta": "node scripts/build-beta.js",
+    "check:beta": "node scripts/build-beta.js --check",
+    "test:beta": "node --test scripts/test-build-beta.js"
   },
   "engines": {
     "node": ">=20"

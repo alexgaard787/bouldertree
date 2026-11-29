@@ -1,0 +1,45 @@
+/* Beta V2 additions, layered on templates/shared/site.css. Self-hosted Open Sans (OFL, see fonts/OFL.txt). */
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/open-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/open-sans-latin-700-normal.woff2) format("woff2")}
+html,body{overflow-x:hidden}
+/* Site navigation */
+nav.site-nav{margin:.75rem 0 0}
+nav.site-nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem}
+nav.site-nav a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .8rem;border:2px solid var(--green);border-radius:999px;font-weight:700;text-decoration:none;background:#fff;color:var(--green)}
+nav.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
+.beta-flag{display:inline-block;background:#F2A900;color:#1A1A1A;border-radius:6px;padding:0 .45rem;font-size:.8em;font-weight:700}
+.crumbs a{color:var(--green-dark)}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.25rem}
+.crumbs li+li::before{content:"›";margin-right:.25rem;color:var(--muted)}
+/* Home hero actions */
+.hero-actions{display:grid;gap:.75rem;margin:1rem 0}
+@media (min-width:640px){.hero-actions{grid-template-columns:repeat(3,1fr)}}
+.hero-actions a{display:flex;flex-direction:column;justify-content:center;min-height:88px;padding:.75rem 1rem;border-radius:var(--radius);border:2px solid var(--green);text-decoration:none;color:var(--green-dark);background:#fff}
+.hero-actions a strong{font-size:1.1rem}
+.hero-actions a span{font-size:.9rem;color:var(--muted)}
+.hero-actions a.primary{background:var(--green);color:#fff}
+.hero-actions a.primary span{color:#E6F0EE}
+/* Meeting finder */
+.filters{display:grid;gap:.5rem 1rem;grid-template-columns:1fr}
+@media (min-width:640px){.filters{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:900px){.filters{grid-template-columns:repeat(4,1fr)}}
+.filters label{margin:.25rem 0}
+.filters .opt{align-self:end;min-height:var(--tap);align-items:center}
+.meeting-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.meeting{border:1px solid var(--line);border-left:6px solid var(--green);border-radius:8px;padding:.75rem 1rem;overflow-wrap:anywhere}
+.meeting h3{margin:0 0 .25rem;font-size:1.1rem}
+.meeting .when{font-weight:700}
+.meeting .tags{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0;margin:.4rem 0}
+.meeting .tags li{font-size:.8rem;font-weight:700;background:var(--green-tint);color:var(--green-dark);border-radius:6px;padding:.05rem .45rem}
+.meeting .soon{font-size:.85rem;font-weight:700;color:var(--ok)}
+.meeting .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.meeting .actions .btn{min-height:44px;padding:.35rem .9rem;font-size:.95rem}
+.results-note{font-weight:600}
+.empty{border:2px dashed var(--line);border-radius:8px;padding:1rem}
+/* Area directory */
+.area-grid{list-style:none;padding:0;margin:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.area-grid a{display:block;min-height:64px;padding:.75rem 1rem;border:2px solid var(--green);border-radius:var(--radius);text-decoration:none;color:var(--green-dark);font-weight:700}
+.area-grid a span{display:block;font-weight:400;font-size:.9rem;color:var(--muted)}
+.notice{background:var(--verify-bg);border:1px solid #E0C36A;border-radius:8px;padding:.75rem 1rem;color:var(--verify-ink)}
+.install{display:none}
+.install.show{display:inline-flex}

@@ -1,0 +1,412 @@
+#!/usr/bin/env node
+/**
+ * build-beta.js: builds the multi-page regional site BETA (V2) into platforms/regional-site/beta-site/.
+ *
+ * In plain words: it reads the same files a volunteer already edits
+ *   - platforms/regional-site/data/region.json, news.json, flyers.json  (the region's details)
+ *   - forks/<slug>/group.json                                            (one file per local group)
+ * and writes a small static website (plain HTML/CSS/JS, no external requests) with:
+ *   home, a meeting finder, a page for newcomers and families, a service page (news, flyers, forms),
+ *   one page per area, one page per group, a council-area placeholder, offline support,
+ *   and a meetings.json feed in the Meeting Guide format (code4recovery spec) other tools can read.
+ *
+ * Nothing here is specific to one fellowship: names and wording come from region.json and group.json.
+ * The V1 single-page site (platforms/regional-site/site/) is not touched.
+ *
+ * Usage:  node scripts/build-beta.js            (writes the site)
+ *         node scripts/build-beta.js --check    (CI: fails if the committed beta-site is stale)
+ *         node scripts/build-beta.js --out DIR  (write somewhere else, e.g. for a test)
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { C, CA, REPO, assets, listForks, loadFeeds, regionJsonLd, to24 } from "./lib/site-kit.js";
+
+export const BETA_SRC = join(CA, "beta");
+export const BETA_OUT = join(CA, "beta-site");
+const VERSION = "beta-v2";
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MODE = { hybrid: "In person + online", "in-person": "In person", online: "Online" };
+
+// Content-Security-Policy: only files from this site. JSON-LD and the JSON data blocks are not executed.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'";
+
+/* ---------- Data: one flat list of meetings from every group.json ---------- */
+export function collectMeetings(region, forks) {
+  const areaName = Object.fromEntries(region.areas.map((a) => [a.slug, a.name]));
+  const out = [];
+  for (const { slug, cfg } of forks) {
+    (cfg.meetings || []).forEach((m, i) => {
+      const time24 = to24(m.time);
+      if (C.isVerify(m.day) || !DAY_NAMES.includes(m.day) || !time24) return; // unconfirmed day/time: not listed
+      out.push({
+        id: `${slug}-${i + 1}`,
+        groupSlug: slug,
+        groupName: cfg.groupName,
+        areaSlug: cfg.areaSlug,
+        areaName: areaName[cfg.areaSlug] || cfg.area,
+        city: cfg.venueLocality && !C.isVerify(cfg.venueLocality.city) ? cfg.venueLocality.city : "",
+        venueLabel: cfg.venueLabel,
+        day: m.day,
+        time24,
+        timeLabel: C.to12h(time24),
+        timezone: typeof m.timezone === "string" && !C.isVerify(m.timezone) ? m.timezone : null,
+        durationMinutes: Number.isInteger(m.durationMinutes) ? m.durationMinutes : null,
+        attendance: m.attendance,
+        modeLabel: MODE[m.attendance] || "[VERIFY]",
+        format: m.format,
+        href: `groups/${slug}/index.html`,
+        label: `${cfg.groupName} · ${cfg.venueLabel}${m.attendance === "hybrid" ? " + online" : ""}`,
+      });
+    });
+  }
+  return out.sort((a, b) => DAY_NAMES.indexOf(a.day) - DAY_NAMES.indexOf(b.day) || a.time24.localeCompare(b.time24));
+}
+
+// Meeting Guide JSON (https://github.com/code4recovery/spec). Unconfirmed values are left out, never guessed.
+export function meetingGuideFeed(meetings, forks) {
+  const cfgOf = Object.fromEntries(forks.map((f) => [f.slug, f.cfg]));
+  return meetings.map((m) => {
+    const cfg = cfgOf[m.groupSlug];
+    const types = [m.format === "open" ? "O" : m.format === "closed" ? "C" : null, /online|hybrid/.test(m.attendance) ? "ONL" : null].filter(Boolean);
+    const row = { name: cfg.groupName, slug: m.id, day: DAY_NAMES.indexOf(m.day), time: m.time24, types, location: m.venueLabel, region: m.areaName, group: cfg.groupName };
+    if (m.timezone) row.timezone = m.timezone;
+    if (m.durationMinutes) { const t = new Date(Date.UTC(2000, 0, 1, +m.time24.slice(0, 2), +m.time24.slice(3) + m.durationMinutes)); row.end_time = t.toISOString().slice(11, 16); }
+    if (!C.isVerify(cfg.venueAddress) && cfg.venueAddress) row.formatted_address = cfg.venueAddress;
+    if (C.isHttp(cfg.links?.onlineMeetingUrl)) row.conference_url = cfg.links.onlineMeetingUrl;
+    if (m.city) row.city = m.city;
+    if (cfg.venueLocality && !C.isVerify(cfg.venueLocality.state)) row.state = cfg.venueLocality.state;
+    return row;
+  });
+}
+
+export function sitemapXml(base, paths) {
+  const b = base.replace(/\/?$/, "/");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${C.esc(b + p.replace(/index\.html$/, ""))}</loc></url>`).join("\n")}\n</urlset>\n`;
+}
+
+/* ---------- Page shell ---------- */
+const NAV = [
+  ["index.html", "Home"],
+  ["meetings/index.html", "Find a meeting"],
+  ["newcomers/index.html", "New? Start here"],
+  ["areas/index.html", "Areas"],
+  ["service/index.html", "Service & flyers"],
+];
+
+function page({ path, title, description, region, body, jsonld = null, data, extraScripts = "", crumbs = [], hasHelpCard = false, robots = "noindex, nofollow" }) {
+  const up = "../".repeat(path.split("/").length - 1); // relative prefix back to the site root
+  const navLinks = NAV.map(([href, label]) => `<li><a href="${up}${href}"${href === path ? ' aria-current="page"' : ""}>${C.esc(label)}</a></li>`).join("");
+  const crumbHtml = crumbs.length
+    ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${crumbs.map(([href, label], i) => `<li>${i === crumbs.length - 1 ? `<span aria-current="page">${C.esc(label)}</span>` : `<a href="${up}${href}">${C.esc(label)}</a>`}</li>`).join("")}</ol></nav>`
+    : `<div class="crumbs">${C.esc(region.shortName)}</div>`;
+  const helpHref = hasHelpCard ? "#help" : `${up}newcomers/index.html#help`;
+  return `<!DOCTYPE html>
+<html lang="en" data-sw="${up}sw.js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${C.esc(title)}</title>
+<meta name="description" content="${C.esc(description)}">
+<!-- BETA: keep noindex until the service body approves launch and every [VERIFY] item is confirmed. -->
+<meta name="robots" content="${robots}">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#00594F">
+<meta name="generator" content="BoulderTree build-beta.js (${VERSION})">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta property="og:title" content="${C.esc(title)}">
+<meta property="og:description" content="${C.esc(description)}">
+<meta property="og:type" content="website">
+<link rel="manifest" href="${up}manifest.webmanifest">
+<link rel="icon" href="${up}assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="${up}assets/fonts/open-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${up}assets/site.css">
+${jsonld ? `<script type="application/ld+json">\n${C.scriptJson(jsonld)}\n</script>\n` : ""}</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<section class="helpbar" aria-label="Need help now">
+  <div class="wrap">
+    <a class="btn light" href="${helpHref}" data-metric="seekers:hotline_click">Need Help Now</a>
+    <a class="next" id="happening-next" href="${up}meetings/index.html" data-metric="seekers:happening_next_view">Happening Next: find a meeting</a>
+  </div>
+</section>
+<header class="site">
+  <div class="wrap">
+    ${crumbHtml}
+    <p class="hint"><span class="beta-flag">BETA V2</span> Sample data. Details marked [VERIFY] are not confirmed yet.</p>
+    <nav class="site-nav" aria-label="Main"><ul>${navLinks}</ul></nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+${body}
+</main>
+${C.footer(region, `<p><a href="${up}council/index.html">Council members</a> · <a href="${up}meetings.json">Meeting data (Meeting Guide JSON)</a></p>`)}
+<nav class="actionbar" aria-label="Quick actions">
+  <a href="${helpHref}" data-metric="seekers:hotline_click">Need Help</a>
+  <a href="${up}meetings/index.html" data-metric="seekers:happening_next_view">Meetings</a>
+  <a href="${up}service/index.html">Service</a>
+</nav>
+<script type="application/json" id="site-data">
+${C.scriptJson(data)}
+</script>
+${extraScripts}<script src="${up}assets/app.js"></script>
+</body>
+</html>
+`.replace(/[ \t]+$/gm, "");
+}
+
+/* ---------- Reusable pieces ---------- */
+function meetingItem(m, i, up) {
+  const tags = [C.esc(m.modeLabel), m.format === "open" ? "Open meeting" : m.format === "closed" ? "Closed meeting" : "", C.esc(m.areaName)].filter(Boolean);
+  return `<li class="meeting" data-i="${i}">
+      <h3><a href="${up}${m.href}">${C.esc(m.groupName)}</a></h3>
+      <p class="when">${C.esc(m.day)}s, ${C.esc(m.timeLabel)}${m.timezone ? "" : ` <span class="hint">(local time)</span>`}</p>
+      <p>${C.esc(m.venueLabel)}${m.city ? `, ${C.esc(m.city)}` : ""}</p>
+      <ul class="tags">${tags.map((t) => `<li>${t}</li>`).join("")}</ul>
+      <p class="soon" aria-live="off"></p>
+      <div class="actions"><a class="btn secondary" href="${up}${m.href}">Details</a> <button class="btn secondary" type="button" data-ics="${i}">Add to calendar</button></div>
+    </li>`;
+}
+
+function finderForm(region, presetArea = "") {
+  const opt = (v, l, sel) => `<option value="${C.esc(v)}"${sel ? " selected" : ""}>${C.esc(l)}</option>`;
+  return `<form id="finder" class="card" role="search" aria-label="Filter meetings">
+    <div class="filters">
+      <div><label for="f-area">Area</label><select id="f-area" name="area">${opt("", "All areas")}${region.areas.map((a) => opt(a.slug, a.name, a.slug === presetArea)).join("")}</select></div>
+      <div><label for="f-day">Day</label><select id="f-day" name="day">${opt("", "Any day")}${opt("today", "Today")}${DAY_NAMES.map((d) => opt(d, d)).join("")}</select></div>
+      <div><label for="f-attend">How</label><select id="f-attend" name="attend">${opt("", "In person or online")}${opt("in-person", "In person")}${opt("online", "Online")}</select></div>
+      <div><label for="f-format">Meeting type</label><select id="f-format" name="format">${opt("", "Any")}${opt("open", "Open (anyone welcome)")}${opt("closed", "Closed (for those who want to stop using)")}</select></div>
+      <div><label for="f-q">Search</label><input type="text" id="f-q" name="q" autocomplete="off" placeholder="Group, city or venue"></div>
+      <label class="opt"><input type="checkbox" name="soon" id="f-soon"> Next 24 hours only</label>
+    </div>
+    <p><button class="btn" type="submit">Show meetings</button> <button class="btn secondary" type="button" id="finder-reset">Clear filters</button></p>
+  </form>`;
+}
+
+function meetingList(meetings, indexes, up) {
+  return `<p class="results-note" id="results-note" role="status">${indexes.length} meeting${indexes.length === 1 ? "" : "s"} listed.</p>
+  <ul class="meeting-list" id="meeting-list">
+    ${indexes.map((i) => meetingItem(meetings[i], i, up)).join("\n    ")}
+  </ul>
+  <p class="empty" id="finder-empty" hidden>No meetings match these filters. Try another day or area, or call the regional hotline.</p>
+  <p><button class="btn secondary" type="button" data-ics="visible">Add all shown meetings to calendar (.ics)</button></p>
+  <p class="hint">Times are each venue's local time. Meeting time zones are ${C.badge("time zones")} until each group confirms them. Only meetings with a confirmed day and time are listed.</p>`;
+}
+
+/* ---------- Build ---------- */
+export function buildBeta({ outDir = BETA_OUT } = {}) {
+  const { feeds, errors } = loadFeeds();
+  if (errors.length) return { errors };
+  const { region, news, flyers } = feeds;
+  const forks = listForks();
+  const meetings = collectMeetings(region, forks);
+  const files = new Map(); // relative path -> string | Buffer
+  const data = (extra = {}) => ({ page: "region", meetings, ...extra });
+  const regionLd = regionJsonLd(region, forks);
+  const all = meetings.map((_, i) => i);
+  const areaCount = (slug) => meetings.filter((m) => m.areaSlug === slug).length;
+  const name = region.shortName;
+
+  // Home
+  files.set("index.html", page({
+    path: "index.html", region, jsonld: regionLd, data: data(), hasHelpCard: true,
+    title: `${name} · Meetings, help and service`,
+    description: `${region.fellowship} meetings, help, and service across the ${region.regionName}. No dues or fees. Find a meeting by area, day, or in person or online.`,
+    body: `<h1>${C.esc(region.councilName)}</h1>
+<p>${C.esc(region.fellowship)} meetings, help, and service across the ${C.esc(region.regionName)}. Anyone who wants to stop using is welcome. There are no dues or fees.</p>
+<div class="hero-actions">
+  <a class="primary" href="#help" data-metric="seekers:hotline_click"><strong>Need help now</strong><span>Hotline and crisis lines</span></a>
+  <a href="meetings/index.html" data-metric="seekers:happening_next_view"><strong>Find a meeting</strong><span>By area, day, in person or online</span></a>
+  <a href="newcomers/index.html"><strong>First meeting?</strong><span>What to expect, family and aftercare</span></a>
+</div>
+<div class="card"><h2>Coming up next</h2><ul id="next-three" data-base="">${meetings.slice(0, 3).map((m) => `<li><span class="when">${C.esc(m.day)}, ${C.esc(m.timeLabel)}</span> · <a href="${m.href}">${C.esc(m.groupName)}</a> · ${C.esc(m.venueLabel)} · ${C.esc(m.modeLabel)}</li>`).join("") || "<li>No meetings with a confirmed time are listed yet.</li>"}</ul><p><a href="meetings/index.html">See all meetings</a></p></div>
+${C.helpCard(region)}
+<div class="card"><h2>Meetings by area</h2><ul class="chips">${region.areas.map((a) => `<li><a href="areas/${C.esc(a.slug)}/index.html" data-metric="seekers:area_link_click">${C.esc(a.name)}</a></li>`).join("")}</ul></div>
+${C.newsList({ items: news.items.slice(0, 2) }, { heading: "Latest from the council" })}
+<p><a href="service/index.html">All news, flyers and service tools</a></p>`,
+  }));
+
+  // Meeting finder
+  files.set("meetings/index.html", page({
+    path: "meetings/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Find a meeting"]],
+    title: `Find a meeting · ${name}`,
+    description: `Find a ${region.fellowship} meeting in the ${region.regionName} by area, day, and in person or online. No sign-up needed.`,
+    body: `<h1>Find a meeting</h1>
+<p>No sign-up or account is needed. Filter by area, day, or in person or online. Meetings starting soonest are shown first.</p>
+${finderForm(region)}
+${meetingList(meetings, all, "../")}
+<p class="hint">Full regional meeting list ${C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">open</a>` : C.badge("meeting finder link")}</p>`,
+  }));
+
+  // Newcomers, families, aftercare (Section A)
+  files.set("newcomers/index.html", page({
+    path: "newcomers/index.html", region, data: data(), hasHelpCard: true, crumbs: [["index.html", name], ["", "New? Start here"]],
+    title: `New? Start here · ${name}`,
+    description: `What to expect at your first ${region.fellowship} meeting, help for families, and finding meetings after treatment. No dues or fees.`,
+    body: `<h1>New? Start here</h1>
+<p>You are welcome here. You do not need to have anything figured out.</p>
+${C.helpCard(region)}
+${C.firstMeetingCard().replace("<details id=\"first-meeting-details\">", "<details id=\"first-meeting-details\" open>")}
+${C.aftercareFamily(region, "../meetings/index.html")}`,
+  }));
+
+  // Service (Section B)
+  const starter = JSON.parse(readFileSync(join(REPO, "apps", "group-bootstrapper", "examples", "bottom-line-club-101.v2.json"), "utf8"));
+  files.set("service/index.html", page({
+    path: "service/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Service & flyers"]],
+    title: `Service, flyers and news · ${name}`,
+    description: `Regional and world council news, event flyers you can open full page, download or print, and service tools for group chairs.`,
+    body: `<h1>Service, flyers and news</h1>
+<p>For group secretaries, chairs and anyone in service. Everything here works without an account.</p>
+${C.newsList(news)}
+${C.flyerGallery(flyers)}
+${C.chairUpload(region)}
+${C.strugglesForm(region)}
+${C.conferenceCard(region)}
+<div class="card" id="bootstrapper">
+  <h3>Make a page for your group</h3>
+  <p>Each home group can have its own page. It shows the group's meeting and picks up regional news and flyers automatically. A volunteer fills in one file (<code>group.json</code>); the build checks it for names, phone numbers and commercial links, then makes the page. See the plain-language guide <code>docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md</code> in the project.</p>
+  <label for="cfg">group.json</label>
+  <textarea id="cfg" class="code" spellcheck="false"></textarea>
+  <p><button class="btn secondary" type="button" id="cfg-reset">Reset</button> <button class="btn secondary" type="button" id="cfg-dl">Download group.json</button> <button class="btn secondary" type="button" id="ld-copy">Copy JSON-LD</button></p>
+  <p class="msg" id="cfg-msg" role="status"></p>
+  <ul id="cfg-issues"></ul>
+  <h4>Group page structured data preview</h4>
+  <pre class="out" id="ld-out"></pre>
+</div>
+${C.metricsCard()}
+${C.lightboxAndPrintSheet()}`,
+    extraScripts: `<script type="application/json" id="starter-config">\n${C.scriptJson(starter)}\n</script>\n<script src="../assets/preview.js" defer></script>\n`,
+  }));
+
+  // Area directory + one page per area (hub and spoke)
+  files.set("areas/index.html", page({
+    path: "areas/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Areas"]],
+    title: `Areas · ${name}`,
+    description: `Meetings and local information for each area of the ${region.regionName}.`,
+    body: `<h1>Areas</h1>
+<p>Pick your area to see its meetings and local information.</p>
+<ul class="area-grid">${region.areas.map((a) => `<li><a href="${C.esc(a.slug)}/index.html" data-metric="seekers:area_link_click">${C.esc(a.name)}<span>${areaCount(a.slug)} meeting${areaCount(a.slug) === 1 ? "" : "s"} listed</span></a></li>`).join("")}</ul>
+<p class="hint">Area boundaries ${C.badge("region boundaries")}</p>`,
+  }));
+  for (const a of region.areas) {
+    const idx = all.filter((i) => meetings[i].areaSlug === a.slug);
+    const groups = forks.filter((f) => f.cfg.areaSlug === a.slug);
+    const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: `${region.fellowship} meetings in ${a.name}`, about: { "@type": "AdministrativeArea", name: `${a.name} — ${region.regionName}` }, isPartOf: { "@type": "WebSite", name: region.shortName } };
+    if (groups.length) ld.mainEntity = { "@type": "ItemList", itemListElement: groups.map((g, n) => ({ "@type": "ListItem", position: n + 1, name: g.cfg.groupName })) };
+    files.set(`areas/${a.slug}/index.html`, page({
+      path: `areas/${a.slug}/index.html`, region, jsonld: ld, data: data(), crumbs: [["index.html", name], ["areas/index.html", "Areas"], ["", a.name]],
+      title: `${a.name} meetings · ${name}`,
+      description: `${region.fellowship} meetings in ${a.name}: days, times, in person or online. No dues or fees. Part of the ${region.regionName}.`,
+      body: `<h1>Meetings in ${C.esc(a.name)}</h1>
+${idx.length ? meetingList(meetings, idx, "../../").replace('id="meeting-list"', 'id="area-meetings"').replace('id="results-note" role="status"', 'role="status"').replace('id="finder-empty" hidden', "hidden") : `<p class="empty">No group in this area has a page here yet. Use the regional meeting list ${C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">open</a>` : C.badge("meeting finder link")} or call the regional hotline. Groups can add a page with one file; see the service page.</p>`}
+<p><a class="btn secondary" href="../../meetings/index.html?area=${C.esc(a.slug)}">Filter these in the meeting finder</a></p>
+<div class="card"><h2>Local information</h2><p>Area page link ${C.isHttp(a.url) ? `<a href="${C.esc(a.url)}">open</a>` : C.badge("area URL")} · Local hotline: the regional hotline serves this area ${C.badge("area hotline")}</p></div>
+${C.firstMeetingCard()}`,
+    }));
+  }
+
+  // One page per group (spoke), reusing the group's validated JSON-LD from its fork
+  for (const { slug, cfg } of forks) {
+    const gm = meetings.map((m, i) => [m, i]).filter(([m]) => m.groupSlug === slug);
+    const ldPath = join(REPO, "forks", slug, "group.jsonld.json");
+    const ld = existsSync(ldPath) ? JSON.parse(readFileSync(ldPath, "utf8")) : null;
+    const area = region.areas.find((x) => x.slug === cfg.areaSlug);
+    files.set(`groups/${slug}/index.html`, page({
+      path: `groups/${slug}/index.html`, region, jsonld: ld, data: data({ page: "group", slug }),
+      crumbs: [["index.html", name], ["areas/index.html", "Areas"], ...(area ? [[`areas/${area.slug}/index.html`, area.name]] : []), ["", cfg.groupName]],
+      title: `${cfg.groupName} at ${cfg.venueLabel} · ${name}`,
+      description: `${cfg.groupName} meets ${gm.map(([m]) => `${m.day}s at ${m.timeLabel}`).join(", ") || "[schedule pending]"} at ${cfg.venueLabel}. No dues or fees. Newcomers welcome.`,
+      body: `<h1>${C.esc(cfg.groupName)}</h1>
+<p>${C.esc(cfg.welcomeCopy || "")}</p>
+<div class="card accent">
+  <h2>When and where</h2>
+  <dl class="facts">
+    ${gm.map(([m]) => `<dt>${C.esc(m.day)}s</dt><dd>${C.esc(m.timeLabel)} (local time) · ${C.esc(m.modeLabel)}${m.format === "open" ? " · Open meeting" : m.format === "closed" ? " · Closed meeting" : ""}</dd>`).join("\n    ")}
+    <dt>Venue</dt><dd>${C.esc(cfg.venueLabel)}${cfg.venueLocality && !C.isVerify(cfg.venueLocality.city) ? `, ${C.esc(cfg.venueLocality.city)}` : ""}</dd>
+    <dt>Address</dt><dd>${C.valueOrBadge(cfg.venueAddress, "address")}</dd>
+    <dt>Online</dt><dd>${C.isHttp(cfg.links?.onlineMeetingUrl) ? `<a href="${C.esc(cfg.links.onlineMeetingUrl)}">Join online</a>` : C.badge("online link, shared by the group")}</dd>
+    <dt>Time zone</dt><dd>${gm.some(([m]) => m.timezone) ? C.esc(gm.find(([m]) => m.timezone)[0].timezone) : C.badge("time zone")}</dd>
+  </dl>
+  <div class="actions">${gm.map(([m, i]) => `<button class="btn secondary" type="button" data-ics="${i}">Add ${C.esc(m.day)} meeting to calendar</button>`).join(" ")}</div>
+  <p class="hint">${C.esc(cfg.seventhTraditionNote || "")}</p>
+</div>
+${C.firstMeetingCard()}
+${C.newsList(news, { inheritedNote: "Shared from the regional site automatically." })}
+<p><a href="../../service/index.html#flyers">Regional flyers</a> · <a href="../../service/index.html#struggles">Group struggles and website ideas form</a></p>`,
+    }));
+  }
+
+  // Council members area: placeholder only, decision pending with the group conscience
+  files.set("council/index.html", page({
+    path: "council/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Council members"]],
+    title: `Council members · ${name}`,
+    description: `Information for members of the ${region.councilName}.`,
+    body: `<h1>Council members</h1>
+<p class="notice">Placeholder. The council has not yet chosen how to organize its files, motions and minutes. Nothing on this page is live, and no member information is stored here.</p>
+<div class="card"><h2>What happens next</h2>
+<ul>
+  <li>Options include a private members-only area on this site or ready-made tools. The decision belongs to the group conscience. ${C.badge("council decision")}</li>
+  <li>The council's group chat stays where it is for conversation. Its invite link is shared privately, never on a public page.</li>
+  <li>Council meeting schedule and next date ${C.badge("schedule")}</li>
+  <li>Reports and files: an upload path into shared folders organized by meeting and service position ${C.badge("upload path")}</li>
+</ul></div>
+<div class="card"><h2>Service positions</h2><p>Spaces would belong to positions, named by title only, so they pass cleanly to the next trusted servant. Position list ${C.badge("position titles")}</p></div>`,
+  }));
+
+  // 404
+  files.set("404.html", page({
+    path: "404.html", region, data: data(), title: `Page not found · ${name}`, description: "Page not found.",
+    body: `<h1>Page not found</h1><p>Try the <a href="index.html">home page</a> or <a href="meetings/index.html">find a meeting</a>.</p>`,
+  }));
+
+  const htmlPaths = [...files.keys()].filter((p) => p.endsWith(".html") && p !== "404.html");
+
+  // Feeds, offline support, robots, sitemap
+  files.set("meetings.json", JSON.stringify(meetingGuideFeed(meetings, forks), null, 2) + "\n");
+  files.set("manifest.webmanifest", JSON.stringify({
+    name: region.shortName, short_name: region.regionName, start_url: "./index.html", scope: "./", display: "standalone",
+    background_color: "#FFFFFF", theme_color: "#00594F", description: `Meetings and help across the ${region.regionName}.`,
+    icons: [{ src: "assets/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+  }, null, 2) + "\n");
+  const { css, js, previewJs } = assets();
+  const betaCss = readFileSync(join(BETA_SRC, "assets", "beta.css"), "utf8");
+  const betaJs = readFileSync(join(BETA_SRC, "assets", "beta.js"), "utf8");
+  files.set("assets/site.css", `${css}\n${betaCss}`);
+  files.set("assets/app.js", `${js}\n${betaJs}`);
+  files.set("assets/preview.js", previewJs + "\n");
+  for (const f of ["icon.svg", "fonts/open-sans-latin-400-normal.woff2", "fonts/open-sans-latin-700-normal.woff2", "fonts/OFL.txt"]) files.set(`assets/${f}`, readFileSync(join(BETA_SRC, "assets", f)));
+  const precache = [...htmlPaths, "404.html", "meetings.json", "manifest.webmanifest", "assets/site.css", "assets/app.js", "assets/preview.js", "assets/icon.svg", "assets/fonts/open-sans-latin-400-normal.woff2", "assets/fonts/open-sans-latin-700-normal.woff2"];
+  const cacheId = C.esc(String([...files.values()].reduce((n, v) => n + v.length, 0)));
+  files.set("sw.js", readFileSync(join(BETA_SRC, "sw.template.js"), "utf8").replace("__CACHE__", `bt-${VERSION}-${cacheId}`).replace("__FILES__", JSON.stringify(precache)));
+  const launchReady = C.isHttp(region.links.regionalSite);
+  files.set("robots.txt", launchReady
+    ? `User-agent: *\nAllow: /\nSitemap: ${region.links.regionalSite.replace(/\/?$/, "/")}sitemap.xml\n`
+    : "# Beta: not for search engines until the service body approves launch.\nUser-agent: *\nDisallow: /\n");
+  if (launchReady) files.set("sitemap.xml", sitemapXml(region.links.regionalSite, htmlPaths.filter((p) => !p.startsWith("council/"))));
+
+  return { files, outDir, meetings, pages: htmlPaths.length + 1 };
+}
+
+function listFiles(dir, base = dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? listFiles(p, base) : [relative(base, p).split("\\").join("/")]; });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+  const args = process.argv.slice(2);
+  const outIdx = args.indexOf("--out");
+  const outDir = outIdx >= 0 ? resolve(args[outIdx + 1]) : BETA_OUT;
+  const res = buildBeta({ outDir });
+  if (res.errors) { for (const e of res.errors) console.error(`ERROR ${e}`); console.error("build-beta: FAIL (no output written)"); process.exit(1); }
+  if (args.includes("--check")) {
+    const have = listFiles(outDir).sort(), want = [...res.files.keys()].sort();
+    const stale = want.filter((p) => !existsSync(join(outDir, p)) || !readFileSync(join(outDir, p)).equals(Buffer.from(res.files.get(p))));
+    const extra = have.filter((p) => !res.files.has(p));
+    const ok = !stale.length && !extra.length;
+    console.error(ok ? "build-beta --check: beta-site is up to date" : `build-beta --check: beta-site is STALE (${[...stale, ...extra].join(", ")}). Run npm run build:beta`);
+    process.exit(ok ? 0 : 1);
+  }
+  rmSync(outDir, { recursive: true, force: true });
+  for (const [p, content] of res.files) { mkdirSync(dirname(join(outDir, p)), { recursive: true }); writeFileSync(join(outDir, p), content); }
+  console.error(`build-beta: wrote ${res.files.size} files (${res.pages} pages, ${res.meetings.length} meetings) to ${relative(REPO, outDir)}`);
+}

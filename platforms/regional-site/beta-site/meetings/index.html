@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-sw="../sw.js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a meeting · C.A. Southwest Region</title>
+<meta name="description" content="Find a Cocaine Anonymous meeting in the Southwest Region by area, day, and in person or online. No sign-up needed.">
+<!-- BETA: keep noindex until the service body approves launch and every [VERIFY] item is confirmed. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#00594F">
+<meta name="generator" content="BoulderTree build-beta.js (beta-v2)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="Find a meeting · C.A. Southwest Region">
+<meta property="og:description" content="Find a Cocaine Anonymous meeting in the Southwest Region by area, day, and in person or online. No sign-up needed.">
+<meta property="og:type" content="website">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/open-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<section class="helpbar" aria-label="Need help now">
+  <div class="wrap">
+    <a class="btn light" href="../newcomers/index.html#help" data-metric="seekers:hotline_click">Need Help Now</a>
+    <a class="next" id="happening-next" href="../meetings/index.html" data-metric="seekers:happening_next_view">Happening Next: find a meeting</a>
+  </div>
+</section>
+<header class="site">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../index.html">C.A. Southwest Region</a></li><li><span aria-current="page">Find a meeting</span></li></ol></nav>
+    <p class="hint"><span class="beta-flag">BETA V2</span> Sample data. Details marked [VERIFY] are not confirmed yet.</p>
+    <nav class="site-nav" aria-label="Main"><ul><li><a href="../index.html">Home</a></li><li><a href="../meetings/index.html" aria-current="page">Find a meeting</a></li><li><a href="../newcomers/index.html">New? Start here</a></li><li><a href="../areas/index.html">Areas</a></li><li><a href="../service/index.html">Service &amp; flyers</a></li></ul></nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+<h1>Find a meeting</h1>
+<p>No sign-up or account is needed. Filter by area, day, or in person or online. Meetings starting soonest are shown first.</p>
+<form id="finder" class="card" role="search" aria-label="Filter meetings">
+    <div class="filters">
+      <div><label for="f-area">Area</label><select id="f-area" name="area"><option value="">All areas</option><option value="austin-central-texas">Austin / Central Texas</option><option value="buda-kyle">Buda / Kyle</option><option value="san-marcos">San Marcos</option><option value="lockhart">Lockhart</option><option value="san-antonio">San Antonio</option><option value="houston">Houston</option><option value="dfw">Dallas–Fort Worth</option><option value="el-paso">El Paso</option></select></div>
+      <div><label for="f-day">Day</label><select id="f-day" name="day"><option value="">Any day</option><option value="today">Today</option><option value="Sunday">Sunday</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option></select></div>
+      <div><label for="f-attend">How</label><select id="f-attend" name="attend"><option value="">In person or online</option><option value="in-person">In person</option><option value="online">Online</option></select></div>
+      <div><label for="f-format">Meeting type</label><select id="f-format" name="format"><option value="">Any</option><option value="open">Open (anyone welcome)</option><option value="closed">Closed (for those who want to stop using)</option></select></div>
+      <div><label for="f-q">Search</label><input type="text" id="f-q" name="q" autocomplete="off" placeholder="Group, city or venue"></div>
+      <label class="opt"><input type="checkbox" name="soon" id="f-soon"> Next 24 hours only</label>
+    </div>
+    <p><button class="btn" type="submit">Show meetings</button> <button class="btn secondary" type="button" id="finder-reset">Clear filters</button></p>
+  </form>
+<p class="results-note" id="results-note" role="status">1 meeting listed.</p>
+  <ul class="meeting-list" id="meeting-list">
+    <li class="meeting" data-i="0">
+      <h3><a href="../groups/bottom-line-club-101/index.html">Bottom Line</a></h3>
+      <p class="when">Tuesdays, 7:30 p.m. <span class="hint">(local time)</span></p>
+      <p>Club 101, Austin</p>
+      <ul class="tags"><li>In person + online</li><li>Open meeting</li><li>Austin / Central Texas</li></ul>
+      <p class="soon" aria-live="off"></p>
+      <div class="actions"><a class="btn secondary" href="../groups/bottom-line-club-101/index.html">Details</a> <button class="btn secondary" type="button" data-ics="0">Add to calendar</button></div>
+    </li>
+  </ul>
+  <p class="empty" id="finder-empty" hidden>No meetings match these filters. Try another day or area, or call the regional hotline.</p>
+  <p><button class="btn secondary" type="button" data-ics="visible">Add all shown meetings to calendar (.ics)</button></p>
+  <p class="hint">Times are each venue's local time. Meeting time zones are <span class="verify">[VERIFY] time zones</span> until each group confirms them. Only meetings with a confirmed day and time are listed.</p>
+<p class="hint">Full regional meeting list <span class="verify">[VERIFY] meeting finder link</span></p>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Cocaine Anonymous is self-supporting through its own contributions and is not affiliated with any outside organization, treatment center, or business. Our public relations policy is based on attraction rather than promotion.</p>
+    <p><a href="../council/index.html">Council members</a> · <a href="../meetings.json">Meeting data (Meeting Guide JSON)</a></p>
+    <p>C.A. Southwest Region · Regional site <span class="verify">[VERIFY]</span> · Fellowship logos and brand assets <span class="verify">[VERIFY] approved files</span></p>
+  </div>
+</footer>
+<nav class="actionbar" aria-label="Quick actions">
+  <a href="../newcomers/index.html#help" data-metric="seekers:hotline_click">Need Help</a>
+  <a href="../meetings/index.html" data-metric="seekers:happening_next_view">Meetings</a>
+  <a href="../service/index.html">Service</a>
+</nav>
+<script type="application/json" id="site-data">
+{
+  "page": "region",
+  "meetings": [
+    {
+      "id": "bottom-line-club-101-1",
+      "groupSlug": "bottom-line-club-101",
+      "groupName": "Bottom Line",
+      "areaSlug": "austin-central-texas",
+      "areaName": "Austin / Central Texas",
+      "city": "Austin",
+      "venueLabel": "Club 101",
+      "day": "Tuesday",
+      "time24": "19:30",
+      "timeLabel": "7:30 p.m.",
+      "timezone": null,
+      "durationMinutes": null,
+      "attendance": "hybrid",
+      "modeLabel": "In person + online",
+      "format": "open",
+      "href": "groups/bottom-line-club-101/index.html",
+      "label": "Bottom Line · Club 101 + online"
+    }
+  ]
+}
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

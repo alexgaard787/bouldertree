@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+// Tests for build-beta.js (plain words: checks the beta site is safe and complete before anyone sees it).
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { existsSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { buildBeta, collectMeetings, meetingGuideFeed, sitemapXml } from "./build-beta.js";
+
+const res = buildBeta({ outDir: "/nonexistent" });
+const html = [...res.files].filter(([p]) => p.endsWith(".html"));
+const text = (p) => String(res.files.get(p));
+
+test("builds every expected page", () => {
+  for (const p of ["index.html", "meetings/index.html", "newcomers/index.html", "service/index.html", "areas/index.html", "council/index.html", "404.html", "groups/bottom-line-club-101/index.html", "areas/austin-central-texas/index.html"]) assert.ok(res.files.has(p), p);
+  for (const p of ["manifest.webmanifest", "sw.js", "robots.txt", "meetings.json", "assets/app.js", "assets/site.css"]) assert.ok(res.files.has(p), p);
+});
+
+test("every page: strict CSP, noindex, no inline executable script, no external URLs in src/href", () => {
+  for (const [p, h] of html) {
+    assert.match(h, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/, p);
+    assert.match(h, /<meta name="robots" content="noindex, nofollow">/, p);
+    for (const m of h.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)) assert.match(m[1], /type="application\/(ld\+)?json"/, `${p}: inline script ${m[0]}`);
+    for (const m of h.matchAll(/\b(?:src|href)="(https?:)?\/\//g)) assert.fail(`${p}: external reference ${m[0]}`);
+  }
+});
+
+test("every internal link points at a file the build writes", () => {
+  for (const [p, h] of html) {
+    for (const [, href] of h.matchAll(/\bhref="([^"#?]+)(?:[#?][^"]*)?"/g)) {
+      if (/^(mailto|tel|data|blob):/.test(href)) continue;
+      const target = normalize(join(dirname(p), href)).split("\\").join("/");
+      assert.ok(res.files.has(target), `${p} -> ${href} (${target})`);
+    }
+  }
+});
+
+test("JSON-LD parses and never carries [VERIFY]", () => {
+  let n = 0;
+  for (const [p, h] of html) for (const [, j] of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    const o = JSON.parse(j); n++;
+    assert.equal(o["@context"], "https://schema.org", p);
+    assert.ok(!j.includes("[VERIFY]"), `${p}: JSON-LD contains [VERIFY]`);
+  }
+  assert.ok(n >= 10, `expected JSON-LD on home, areas and groups (got ${n})`);
+});
+
+test("anonymity: no emails or phone numbers anywhere in the output", () => {
+  for (const [p, c] of res.files) {
+    if (Buffer.isBuffer(c)) continue;
+    assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(c.replace(/@bouldertree\.invalid|@example\.(com|org)/g, "")), `${p}: email-like text`);
+    assert.ok(!/(?<![\d.])\(?[2-9]\d{2}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\d)/.test(c), `${p}: phone-like text`);
+  }
+});
+
+test("meetings: only confirmed day/time, Meeting Guide feed shape, no guessed time zone", () => {
+  const feed = JSON.parse(text("meetings.json"));
+  assert.ok(feed.length >= 1);
+  for (const m of feed) {
+    assert.ok(Number.isInteger(m.day) && m.day >= 0 && m.day <= 6);
+    assert.match(m.time, /^\d{2}:\d{2}$/);
+    assert.ok(m.name && m.slug && Array.isArray(m.types));
+    assert.ok(!JSON.stringify(m).includes("[VERIFY]"));
+    assert.ok(!("timezone" in m), "timezone is [VERIFY] in the sample, so it must be left out");
+  }
+  const region = { areas: [{ slug: "a", name: "A" }] };
+  const forks = [{ slug: "g", cfg: { groupName: "G", areaSlug: "a", venueLabel: "V", venueAddress: "[VERIFY]", meetings: [{ day: "[VERIFY]", time: "19:00" }, { day: "Monday", time: "7:00 p.m.", attendance: "online", format: "closed", timezone: "America/Chicago" }] } }];
+  const ms = collectMeetings(region, forks);
+  assert.equal(ms.length, 1, "meeting with [VERIFY] day is dropped");
+  const f = meetingGuideFeed(ms, forks)[0];
+  assert.deepEqual([f.day, f.time, f.timezone, f.types.join()], [1, "19:00", "America/Chicago", "C,ONL"]);
+});
+
+test("beta stays out of search engines until launch; sitemap only with a confirmed base URL", () => {
+  assert.match(text("robots.txt"), /Disallow: \//);
+  assert.ok(!res.files.has("sitemap.xml"));
+  const sm = sitemapXml("https://example.org/region", ["index.html", "areas/a/index.html"]);
+  assert.match(sm, /<loc>https:\/\/example\.org\/region\/<\/loc>/);
+  assert.match(sm, /<loc>https:\/\/example\.org\/region\/areas\/a\/<\/loc>/);
+});
+
+test("service worker caches only this site's own files", () => {
+  const sw = text("sw.js");
+  const files = JSON.parse(sw.match(/var FILES = (\[.*\]);/)[1]);
+  for (const f of files) assert.ok(res.files.has(f), f);
+  assert.ok(!/https?:\/\//.test(sw));
+});
+
+test("V1 single-page site is untouched by the beta build", () => {
+  assert.ok(existsSync(new URL("../../../platforms/regional-site/site/index.html", import.meta.url)));
+});
