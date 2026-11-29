@@ -62,6 +62,11 @@
           "name": "El Paso — Southwest Region"
         }
       ],
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Cocaine Anonymous World Services",
+        "url": "https://ca.org/"
+      },
       "subOrganization": [
         {
           "@type": "Organization",
@@ -242,7 +247,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
     </ul>
     <section class="area-panel" id="area-austin-central-texas" aria-label="Austin / Central Texas meetings">
       <h4>Austin / Central Texas</h4>
-      <ul class="group-list"><li><a href="../../../forks/bottom-line-club-101/index.html" data-metric="seekers:group_link_click"><strong>Bottom Line</strong></a> · Tuesdays 7:30 p.m. · Club 101 · In-Person + Zoom · Open meeting</li></ul>
+      <ul class="group-list"><li><a href="../../../forks/bottom-line-club-101/index.html" data-metric="seekers:group_link_click"><strong>Bottom Line</strong></a> · Tuesdays 7:30 p.m. · Club 101 · In-Person + Online · Open meeting</li></ul>
       <p class="hint">Area page: <code>/areas/austin-central-texas/</code> <span class="verify">[VERIFY] URL</span></p>
     </section>
     <section class="area-panel" id="area-buda-kyle" aria-label="Buda / Kyle meetings">
@@ -280,18 +285,18 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
       <p>No group pages have been generated for this area yet. Meeting list <span class="verify">[VERIFY]</span></p>
       <p class="hint">Area page: <code>/areas/el-paso/</code> <span class="verify">[VERIFY] URL</span></p>
     </section>
-    <p class="hint">Full regional meeting finder <span class="verify">[VERIFY]</span></p>
+    <p class="hint">Full regional meeting finder <a href="https://ca.org/meetings/">open</a></p>
   </div>
 
   <div class="card" id="first-meeting">
     <details id="first-meeting-details">
       <summary><strong>First Meeting? What to Expect</strong></summary>
       <ul class="checks">
-        <li>The only requirement is a desire to stop using cocaine and all other mind-altering substances.</li>
+        <li>&ldquo;The only requirement for C.A. membership is a desire to stop using cocaine and all other mind-altering substances.&rdquo; <span class="hint">(<a href="https://ca.org/wp-content/uploads/2026/11/2026-World-Service-Manual-2025-WSC-Approved.pdf">Tradition Three, Cocaine Anonymous World Service Manual (2026 edition)</a>)</span></li>
         <li>There are no dues or fees. A basket may go around; you never have to put anything in it.</li>
         <li>You do not have to speak. You can just listen. You can say "I'll pass."</li>
         <li>You do not need to have anything figured out. Arrive a little early if you'd like to meet people.</li>
-        <li>On Zoom, you can keep your camera off and use just a first name.</li>
+        <li>Online, you can keep your camera off and use just a first name.</li>
         <li>When you are ready, you can choose a home group. Ask anyone after a meeting how that works.</li>
 
       </ul>
@@ -349,7 +354,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
     </ul>
     <details class="archive" id="flyer-archive">
       <summary>Past events (0 archived)</summary>
-      <p class="hint">Flyers move here automatically the day after their event ends.</p>
+      <p class="hint">After an event ends, its flyer is flagged and the web servant moves it here (<code>npm run archive:flyers</code>).</p>
     </details>
   </div>
   <div class="card" id="upload">
@@ -365,7 +370,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
       </select>
       <label for="up-date">Event start date</label>
       <input type="date" id="up-date">
-      <label for="up-end">Event end date (the flyer is archived automatically after this date)</label>
+      <label for="up-end">Event end date (after this date the flyer is flagged for the web servant to archive)</label>
       <input type="date" id="up-end">
       <label for="up-area">City / area</label>
       <input type="text" id="up-area" autocomplete="off">
@@ -414,7 +419,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
     </form>
   </div>
   <div class="card accent" id="conference">
-    <h3>August 2027 World Conference: Reserve a Room Now <span class="verify">[VERIFY] $0 upfront</span></h3>
+    <h3>August 2027 World Conference: Reserve a Room Now <span class="verify">[VERIFY] $0 upfront</span> <span class="sample">SAMPLE</span></h3>
     <p>Reserving a room in the official conference block is described as needing <strong>no payment today</strong>. Booking early helps the fellowship meet its room-block quota so costs and room rates stay on track.</p>
     <dl class="facts">
       <dt>When</dt><dd>August 2027 <span class="verify">[VERIFY] dates</span></dd>
@@ -503,7 +508,8 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
       "time24": "19:30",
       "timeLabel": "7:30 p.m.",
       "durationMinutes": null,
-      "label": "Bottom Line · Club 101 + Zoom"
+      "format": "open",
+      "label": "Bottom Line · Club 101 + online"
     }
   ]
 }
@@ -798,6 +804,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
   var metrics = {
     track: function (segment, event) {
       if (!ALLOWED[segment] || ALLOWED[segment].indexOf(event) < 0) return;   // unknown events are dropped
+      if (store.get("bt.metrics.off", false)) return;                          // visitor turned counting off (privacy page)
       var month = new Date().toISOString().slice(0, 7);
       var all = store.get(METRICS_KEY, {});
       all[month] = all[month] || {};
@@ -889,7 +896,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
       // Floating local time (no TZID) while the meeting timezone is [VERIFY].
       download((DATA.slug || "meeting") + ".ics", "text/calendar", ics([[
         "DTSTART:" + dt, "DURATION:PT" + (mt.durationMinutes || 60) + "M", "RRULE:FREQ=WEEKLY;BYDAY=" + mt.day.slice(0, 2).toUpperCase(),
-        "SUMMARY:" + icsEscape(mt.label), "DESCRIPTION:" + icsEscape("Open to all. No dues or fees. Timezone, address, and Zoom link: see the group page.")
+        "SUMMARY:" + icsEscape(mt.label), "DESCRIPTION:" + icsEscape((mt.format === "closed" ? "Closed meeting, for people who want to stop using." : mt.format === "open" ? "Open meeting: anyone may attend." : "") + " No dues or fees. Time zone, address, and online link: see the group page.")
       ]]));
     });
   }
@@ -1142,7 +1149,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
   function buildJsonLd(cfg) {
     var MODE = { "in-person": "https://schema.org/OfflineEventAttendanceMode", online: "https://schema.org/OnlineEventAttendanceMode", hybrid: "https://schema.org/MixedEventAttendanceMode" };
     var FREQ = { weekly: "P1W", biweekly: "P2W", monthly: "P1M" };
-    var LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Zoom Hybrid" };
+    var LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Online Hybrid" };
     var fellowship = real(cfg.fellowship) || "Recovery fellowship", groupName = real(cfg.groupName) || "Local Group";
     var site = isHttp(cfg.links && cfg.links.website) ? cfg.links.website.replace(/#.*$/, "") : "";
     var orgId = site + "#group", region = real(cfg.region), area = real(cfg.area), venue = real(cfg.venueLabel), loc = cfg.venueLocality || {};
@@ -1174,7 +1181,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
         var pl = { "@type": "Place", name: venue }; if (Object.keys(ad).length > 1) pl.address = ad; locs.push(pl);
       }
       if (att === "online" || att === "hybrid") {
-        var vl = { "@type": "VirtualLocation", name: groupName + " Zoom room (link shared by the group)" };
+        var vl = { "@type": "VirtualLocation", name: groupName + " online meeting (link shared by the group)" };
         if (isHttp(cfg.links && cfg.links.onlineMeetingUrl)) vl.url = cfg.links.onlineMeetingUrl; locs.push(vl);
       }
       if (locs.length) ev.location = locs.length === 1 ? locs[0] : locs;

@@ -18,7 +18,7 @@
     {
       "@type": "Event",
       "@id": "#meeting-1",
-      "name": "Bottom Line Weekly Recovery Meeting (In-Person & Zoom Hybrid)",
+      "name": "Bottom Line Weekly Recovery Meeting (In-Person & Online Hybrid)",
       "description": "Open meeting of the Bottom Line group. No dues or fees; no pressure to speak.",
       "eventStatus": "https://schema.org/EventScheduled",
       "isAccessibleForFree": true,
@@ -45,7 +45,7 @@
         },
         {
           "@type": "VirtualLocation",
-          "name": "Bottom Line Zoom room (link shared by the group)"
+          "name": "Bottom Line online meeting (link shared by the group)"
         }
       ]
     }

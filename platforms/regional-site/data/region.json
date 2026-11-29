@@ -6,6 +6,7 @@
   "councilName": "Southwest Regional Council",
   "shortName": "C.A. Southwest Region",
   "regionBoundaryNote": "[VERIFY]",
+  "firstMeetingRequirement": "The only requirement for C.A. membership is a desire to stop using cocaine and all other mind-altering substances.",
   "hotline": {
     "label": "Regional hotline",
     "number": "[VERIFY]",
@@ -13,16 +14,24 @@
     "note": "Only the official regional hotline is published. Never a personal number."
   },
   "crisisPointers": [
-    { "label": "Immediate danger (U.S.)", "action": "Call 911" },
-    { "label": "Mental-health or suicide crisis (U.S.)", "action": "Call or text 988" }
+    {
+      "label": "Immediate danger (U.S.)",
+      "action": "Call 911"
+    },
+    {
+      "label": "Mental-health or suicide crisis (U.S.)",
+      "action": "Call or text 988"
+    }
   ],
   "links": {
     "regionalSite": "[VERIFY]",
-    "worldServices": "[VERIFY]",
-    "meetingFinder": "[VERIFY]",
+    "worldServices": "https://ca.org/",
+    "meetingFinder": "https://ca.org/meetings/",
     "flyerSubmissionEndpoint": "[VERIFY]",
     "groupStrugglesEndpoint": "[VERIFY]",
-    "familyResources": "[VERIFY]"
+    "familyResources": "[VERIFY]",
+    "seventhTradition": "https://ca.org/literature/the-7th-tradition/",
+    "contributions": "https://ca.org/funds/"
   },
   "conference2027": {
     "enabled": true,
@@ -35,15 +44,93 @@
     "endDate": "[VERIFY]",
     "bookingUrl": "[VERIFY]"
   },
+  "contacts": {
+    "webservantEmail": "[VERIFY]",
+    "serviceBodyContactUrl": "[VERIFY]",
+    "publicInformationContactUrl": "[VERIFY]",
+    "note": "Role-based service addresses only (for example a webservant alias). Never a personal name, phone or email."
+  },
+  "guidelines": {
+    "tradition6Disclaimer": "In the spirit of Tradition Six, C.A. is not allied with any sect, denomination, politics, organization or institution.",
+    "siteDisclaimersTitle": "Southwest Region Site Disclaimers",
+    "siteDisclaimers": [
+      "Cocaine Anonymous is a Fellowship of, by, and for addicts seeking recovery. Friends and Family of addicts should contact Co-Anon Family Groups, a Fellowship dedicated to their much different needs.",
+      "Some of the items contained in these pages are published with permission of C.A. World Services, Inc., but this does not imply endorsement of this website by the C.A. World Service Conference or the C.A. World Service Office. The information provided within this website is intended to be convenient for those who visit our website. Such inclusion does not constitute or imply endorsement by, or affiliation with, the Southwest Region or the Areas within.",
+      "We regret being unable to offer links to non-C.A. sites, due to our longstanding tradition of non-endorsement of outside enterprises, whether related to our goals or not. While we are grateful for all links from other Web sites, we do not endorse any product, service or opinion offered by any outside organization."
+    ],
+    "copyrightNotice": "Cocaine Anonymous World Service Conference Approved Literature. Copyright © [VERIFY] year Cocaine Anonymous World Services, Inc. \"C.A.\", \"Cocaine Anonymous\" and the C.A. logo are registered trademarks of Cocaine Anonymous World Services, Inc. All rights reserved.",
+    "onlineMeetingDisclaimer": "Due to the technologies being used for these meetings, your anonymity could be compromised at a public level. You may choose your level of participation in this meeting. Our group conscience reminds us that Anonymity is the Spiritual Foundation of all our Traditions. Additionally, in the spirit of Tradition Six, C.A. is not allied with any sect, denomination, politics, organization, or institution and as such does not endorse and is not affiliated with any of the specific technology providers utilized to facilitate this meeting.",
+    "eventsDisclaimer": "Certain information listed herein about the local event, the event location, event activities, and even the host city is included for informational purposes only; so that those attending the event looking for something to do during the event might have that information. The listing of such information here does not, nor should it imply affiliation, cooperation or endorsement of such venues, hotels, or activities by C.A. or by C.A. World Services. If you have further questions or concerns on this matter, please contact the Event Chair.",
+    "externalLinkDisclaimer": "In the spirit of Tradition Six, C.A. is not allied with any sect, denomination, politics, organization or institution. As such the Southwest Region of Cocaine Anonymous and Cocaine Anonymous as a whole does not endorse and is not affiliated with {business} or any of the companies and/or services offered on the {business} site. Any links to external websites or services are only provided as a convenience to our members.",
+    "traditionEleven": "Our public relations policy is based on attraction rather than promotion; we need always maintain personal anonymity at the level of all public media.",
+    "traditionSeven": "Every C.A. group ought to be fully self-supporting, declining outside contributions.",
+    "traditionsSource": {
+      "label": "The Twelve Traditions of Cocaine Anonymous, World Service Manual (2026 edition)",
+      "url": "https://ca.org/wp-content/uploads/2026/11/2026-World-Service-Manual-2025-WSC-Approved.pdf"
+    },
+    "websiteGuidelinesSource": {
+      "label": "WSC Information Technology Committee Workbook and Guidelines (2026 WSC approved)",
+      "url": "https://ca.org/wp-content/uploads/2026/11/2027-WSC-IT-Committee-Workbook-2026-WSC-Approved.pdf"
+    },
+    "serviceBodyApproval": "[VERIFY]"
+  },
   "areas": [
-    { "slug": "austin-central-texas", "name": "Austin / Central Texas", "plannedPath": "/areas/austin-central-texas/", "url": "[VERIFY]" },
-    { "slug": "buda-kyle", "name": "Buda / Kyle", "plannedPath": "/areas/buda-kyle/", "url": "[VERIFY]" },
-    { "slug": "san-marcos", "name": "San Marcos", "plannedPath": "/areas/san-marcos/", "url": "[VERIFY]" },
-    { "slug": "lockhart", "name": "Lockhart", "plannedPath": "/areas/lockhart/", "url": "[VERIFY]" },
-    { "slug": "san-antonio", "name": "San Antonio", "plannedPath": "/areas/san-antonio/", "url": "[VERIFY]" },
-    { "slug": "houston", "name": "Houston", "plannedPath": "/areas/houston/", "url": "[VERIFY]" },
-    { "slug": "dfw", "name": "Dallas–Fort Worth", "plannedPath": "/areas/dfw/", "url": "[VERIFY]" },
-    { "slug": "el-paso", "name": "El Paso", "plannedPath": "/areas/el-paso/", "url": "[VERIFY]" }
+    {
+      "slug": "austin-central-texas",
+      "name": "Austin / Central Texas",
+      "plannedPath": "/areas/austin-central-texas/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "buda-kyle",
+      "name": "Buda / Kyle",
+      "plannedPath": "/areas/buda-kyle/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "san-marcos",
+      "name": "San Marcos",
+      "plannedPath": "/areas/san-marcos/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "lockhart",
+      "name": "Lockhart",
+      "plannedPath": "/areas/lockhart/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "san-antonio",
+      "name": "San Antonio",
+      "plannedPath": "/areas/san-antonio/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "houston",
+      "name": "Houston",
+      "plannedPath": "/areas/houston/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "dfw",
+      "name": "Dallas–Fort Worth",
+      "plannedPath": "/areas/dfw/",
+      "url": "[VERIFY]"
+    },
+    {
+      "slug": "el-paso",
+      "name": "El Paso",
+      "plannedPath": "/areas/el-paso/",
+      "url": "[VERIFY]"
+    }
   ],
-  "brand": { "primaryColor": "#00594F", "fontFamily": "Open Sans", "logoAsset": "[VERIFY]" }
+  "brand": {
+    "primaryColor": "#00594F",
+    "fontFamily": "Open Sans",
+    "logoAsset": "[VERIFY]"
+  },
+  "firstMeetingRequirementSource": {
+    "label": "Tradition Three, Cocaine Anonymous World Service Manual (2026 edition)",
+    "url": "https://ca.org/wp-content/uploads/2026/11/2026-World-Service-Manual-2025-WSC-Approved.pdf"
+  }
 }

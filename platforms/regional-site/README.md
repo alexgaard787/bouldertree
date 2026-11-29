@@ -12,6 +12,10 @@ Everything here is a **sample** (a made-up "Southwest Region" used as the worked
 - `scripts/`: flyer archival, the monthly metrics roll-up, and their tests.
 - `automations/callback-bridge/`: **spec and stub only**, no live telephony.
 
+## Beta V2 (multi-page)
+
+`beta-site/` is a generated multi-page version of the site (home, meeting finder, newcomers, areas, groups, service, council placeholder), built by `apps/group-bootstrapper/scripts/build-beta.js` from the same data. Do not hand-edit; CI fails if it is stale. See `beta/README.md`. The V1 page in `site/` is unchanged.
+
 ## Automations built so far
 
 Numbers refer to the project's internal automations blueprint (not published here). Every endpoint, number, provider and hour is `[VERIFY]`.
@@ -24,7 +28,7 @@ Numbers refer to the project's internal automations blueprint (not published her
 | 10 | Zero-surveillance metrics. Two segments, allowlisted events, monthly counts, no timestamps, IPs, cookies or IDs. A "Download monthly counts" export feeds `metrics-rollup.js`. | `templates/shared/site.js`, `scripts/metrics-rollup.js` | `npm run test:metrics` |
 | 1-2 | After-hours callback bridge: **spec and stub only**. Timeline, 3-tier ladder, transient-number purge (on connect, on STOP, or at TTL), log redaction. It refuses to go live while any `[VERIFY]` remains. | `automations/callback-bridge/` | `npm run test:bridge` |
 
-Not built yet: Happening Next SMS router, aftercare/family auto-pointer, server-side conference counters and .ics, automatic fork sync on feed change.
+Beta V2 adds a client-side Happening Next meeting finder (#3, web part only) and a static aftercare/family page (#4, web part only). Not built yet: Happening Next SMS router, aftercare/family auto-pointer, server-side conference counters and .ics, automatic fork sync on feed change.
 
 ## Boundaries
 

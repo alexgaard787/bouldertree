@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0.0",
+  "_note": "Upcoming events. Copy facts word for word from the host's official page and list that page in sources. Anything not confirmed stays \"[VERIFY]\" and is not shown as fact; a button only appears when its link is confirmed.",
+  "items": [
+    {
+      "slug": "2027-southwest-regional-convention",
+      "featured": true,
+      "title": "2027 Southwest Regional Convention",
+      "host": "South Central Texas Area of C.A.",
+      "hostUrl": "https://ca-scta.org/",
+      "startDate": "2027-10-22",
+      "endDate": "2027-10-24",
+      "startTime": "[VERIFY]",
+      "endTime": "[VERIFY]",
+      "timezone": "America/Chicago",
+      "city": "San Antonio",
+      "state": "Texas",
+      "stateCode": "TX",
+      "country": "US",
+      "venue": "[VERIFY]",
+      "summary": "The Southwest Region's convention for 2027, hosted by the South Central Texas Area.",
+      "registration": { "url": "[VERIFY]", "prices": "[VERIFY]", "deadline": "[VERIFY]" },
+      "hotel": {
+        "name": "San Antonio Marriott Northwest Medical Center",
+        "business": "Marriott",
+        "rate": "159.00 USD per night",
+        "rateLabel": "Special group rate",
+        "bookBy": "2027-10-08",
+        "code": "None listed. The booking link applies the group rate.",
+        "bookingUrl": "https://app.marriott.com/reslink?id=1774903024381&key=GRP&app=resvlink",
+        "bookingPageNotes": [
+          "48 Hour Cancellation Policy – Individual cancellation on guestrooms is to be made by 4:00pm CST, 48 hours prior to check-in date. If guest cancels after 4:00pm CST, 48 Hours prior to check-in date, a cancellation fee of one night’s room and tax will be charged.",
+          "An early departure fee of one night’s room and tax will apply if attendee checks out prior to the confirmed checkout date.",
+          "Guests must be 21 years or older with a valid photo ID to check into the room."
+        ],
+        "bookingPageHelp": "If you have trouble booking, the booking page lists Marriott's central reservations help line."
+      },
+      "accessibility": "[VERIFY]",
+      "contact": { "role": "Convention Chair, South Central Texas Area", "url": "https://ca-scta.org/contact/" },
+      "sources": [
+        { "label": "South Central Texas Area: 2027 Southwest Regional Convention page", "url": "https://ca-scta.org/2025-south-centra-texas-area-scta-convention/", "checked": "2026-11-29" },
+        { "label": "Hotel group-rate booking page (Marriott)", "url": "https://app.marriott.com/reslink?id=1774903024381&key=GRP&app=resvlink", "checked": "2026-11-29" }
+      ]
+    },
+    {
+      "slug": "caws-2027-world-convention",
+      "featured": false,
+      "title": "CAWS 2027 World Service Convention",
+      "host": "Washington State Area of C.A.",
+      "hostUrl": "https://caws2027.org/",
+      "startDate": "2027-05-27",
+      "endDate": "2027-05-31",
+      "startTime": "[VERIFY]",
+      "endTime": "[VERIFY]",
+      "timezone": "America/Los_Angeles",
+      "city": "Seattle",
+      "state": "Washington",
+      "stateCode": "WA",
+      "country": "US",
+      "venue": "Sheraton Grand Seattle",
+      "summary": "“Beyond Human Aid”: the Cocaine Anonymous World Service Convention, listed on the C.A. World Services events page.",
+      "registration": { "url": "[VERIFY]", "prices": "[VERIFY]", "deadline": "[VERIFY]" },
+      "hotel": {
+        "name": "Sheraton Grand Seattle",
+        "business": "Sheraton",
+        "rate": "[VERIFY]",
+        "rateLabel": "Convention hotel",
+        "bookBy": "[VERIFY]",
+        "code": "[VERIFY]",
+        "bookingUrl": "[VERIFY]",
+        "bookingPageNotes": [],
+        "bookingPageHelp": "The convention website has a “Reserve your room” link."
+      },
+      "accessibility": "The convention website says to send the host a message if you need special accommodations.",
+      "contact": { "role": "CAWS 2027 host committee (message form on the convention website)", "url": "https://caws2027.org/" },
+      "sources": [
+        { "label": "C.A. World Services events page", "url": "https://ca.org/events/", "checked": "2026-11-29" },
+        { "label": "CAWS 2027 convention website", "url": "https://caws2027.org/", "checked": "2026-11-29" }
+      ]
+    }
+  ]
+}

@@ -37,10 +37,15 @@ apps/group-bootstrapper/     schema, validators, generators, fixtures and tests 
 platforms/regional-site/     the regional site: data feeds, templates, build scripts, flyer and metrics tools,
                              callback-bridge stub. Ships with a sample region.
 forks/                       generated local-group pages (do not hand-edit; CI checks them)
-docs/                        forking guide, example forks, notes
+docs/                        forking guide, example forks, HOW-TO-MAKE-YOUR-GROUP-SITE.md (no-code guide),
+                             HANDOVER.md (one-page stewardship handover for trusted servants)
 .github/workflows/           CI
 LICENSE, LICENSE-docs        MIT for code; CC-BY-4.0 for prose
 ```
+
+## No command line?
+
+Edit the data on github.com and press **Actions → Rebuild pages → Run workflow** on your branch. See [`docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md`](docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md) and [`docs/HANDOVER.md`](docs/HANDOVER.md).
 
 ## Run it
 
@@ -50,7 +55,7 @@ Requires Node.js 20 or newer.
 cd apps/group-bootstrapper
 npm ci
 npm run test:all     # validate configs, harness, generator, generated-page freshness, automations, hygiene
-npm run build        # regenerate forks/ and platforms/regional-site/site/
+npm run build        # every forks/*/group.json -> group pages, then site/ and the multi-page beta-site/
 ```
 
 ## The included sample

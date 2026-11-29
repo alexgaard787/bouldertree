@@ -56,7 +56,7 @@ export function buildRegion({ outFile = join(SITE_DIR, "index.html") } = {}) {
     AREA_CHIPS: chips,
     AREA_PANELS: panels,
     MEETING_FINDER: C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">open</a>` : C.badge(),
-    FIRST_MEETING: C.firstMeetingCard(),
+    FIRST_MEETING: C.firstMeetingCard("", region),
     AFTERCARE_FAMILY: C.aftercareFamily(region, "#areas"),
     NEWS: C.newsList(news),
     FLYERS: C.flyerGallery(flyers),

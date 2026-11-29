@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//BoulderTree//Regional Beta//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:caws-2027-world-convention@bouldertree.invalid
+DTSTAMP:20261129T000000Z
+DTSTART;VALUE=DATE:20270527
+DTEND;VALUE=DATE:20270601
+SUMMARY:CAWS 2027 World Service Convention
+LOCATION:Sheraton Grand Seattle\, Seattle\, Washington
+DESCRIPTION:Hosted by Washington State Area of C.A. - details: https://ca.org/events/
+END:VEVENT
+END:VCALENDAR

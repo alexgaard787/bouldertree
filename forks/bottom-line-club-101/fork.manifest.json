@@ -4,8 +4,8 @@
   "slug": "bottom-line-club-101",
   "area": "austin-central-texas",
   "sourceConfigSha256": "ebc1f0c21ac7932864f618ed6bdda44dc3a5287155fad5f706555d11b53953b6",
-  "regionalFeedsSha256": "fe02603b4c0a972994e20657155df504a9753b4f7917ff2c45b5023269e6f867",
-  "templateSha256": "f59133f95db29a4b8e432b9f527ea44b7899a147921347ff1451673a432e4e14",
+  "regionalFeedsSha256": "ffeb43ffbc183cae8c5abf8b20bf293bed779d971916f8c789df2019dbf38776",
+  "templateSha256": "c6aeffa1b0ba20584647c90e9f196a6d452620a19707b7c6f2d00c016acd4b94",
   "inherits": [
     "data/region.json",
     "data/news.json",

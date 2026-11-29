@@ -35,6 +35,15 @@ export function loadFeeds(dataDir = DATA_DIR) {
     if (!validate(data)) for (const err of validate.errors) errors.push(`${name}.json ${err.instancePath || "/"} ${err.message}${err.params?.additionalProperty ? ` ("${err.params.additionalProperty}")` : ""}`);
     feeds[name] = data;
   }
+  // Optional: events.json (upcoming events with registration / hotel links). Used by the beta only.
+  if (existsSync(join(dataDir, "events.json"))) {
+    try {
+      const ev = JSON.parse(readFileSync(join(dataDir, "events.json"), "utf8"));
+      const validate = ajv.compile(readJson(join(dataDir, "schema", "events.schema.json")));
+      if (!validate(ev)) for (const err of validate.errors) errors.push(`events.json ${err.instancePath || "/"} ${err.message}${err.params?.additionalProperty ? ` ("${err.params.additionalProperty}")` : ""}`);
+      feeds.events = ev;
+    } catch (e) { errors.push(`events.json: invalid JSON (${e.message})`); }
+  } else feeds.events = { schemaVersion: "1.0.0", items: [] };
   return { feeds, errors, hash: sha256(raw.region + raw.news + raw.flyers) };
 }
 
@@ -63,7 +72,8 @@ export function meetingsForRuntime(cfg, labelSuffix = "") {
       time24: to24(m.time),
       timeLabel: C.to12h(to24(m.time)),
       durationMinutes: Number.isInteger(m.durationMinutes) ? m.durationMinutes : null,
-      label: `${cfg.groupName} · ${cfg.venueLabel}${m.attendance === "hybrid" ? " + Zoom" : ""}${labelSuffix}`,
+      format: m.format,
+      label: `${cfg.groupName} · ${cfg.venueLabel}${m.attendance === "hybrid" ? " + online" : ""}${labelSuffix}`,
     }));
 }
 
