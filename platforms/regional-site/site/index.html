@@ -62,6 +62,11 @@
           "name": "El Paso — Southwest Region"
         }
       ],
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Cocaine Anonymous World Services",
+        "url": "https://ca.org/"
+      },
       "subOrganization": [
         {
           "@type": "Organization",
@@ -280,14 +285,14 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
       <p>No group pages have been generated for this area yet. Meeting list <span class="verify">[VERIFY]</span></p>
       <p class="hint">Area page: <code>/areas/el-paso/</code> <span class="verify">[VERIFY] URL</span></p>
     </section>
-    <p class="hint">Full regional meeting finder <span class="verify">[VERIFY]</span></p>
+    <p class="hint">Full regional meeting finder <a href="https://ca.org/meetings/">open</a></p>
   </div>
 
   <div class="card" id="first-meeting">
     <details id="first-meeting-details">
       <summary><strong>First Meeting? What to Expect</strong></summary>
       <ul class="checks">
-        <li>The only requirement is a desire to stop using cocaine and all other mind-altering substances.</li>
+        <li>&ldquo;The only requirement for C.A. membership is a desire to stop using cocaine and all other mind-altering substances.&rdquo; <span class="hint">(<a href="https://ca.org/wp-content/uploads/2026/11/2026-World-Service-Manual-2025-WSC-Approved.pdf">Tradition Three, Cocaine Anonymous World Service Manual (2026 edition)</a>)</span></li>
         <li>There are no dues or fees. A basket may go around; you never have to put anything in it.</li>
         <li>You do not have to speak. You can just listen. You can say "I'll pass."</li>
         <li>You do not need to have anything figured out. Arrive a little early if you'd like to meet people.</li>
@@ -799,6 +804,7 @@ details.archive summary{font-weight:700;cursor:pointer;min-height:44px;display:f
   var metrics = {
     track: function (segment, event) {
       if (!ALLOWED[segment] || ALLOWED[segment].indexOf(event) < 0) return;   // unknown events are dropped
+      if (store.get("bt.metrics.off", false)) return;                          // visitor turned counting off (privacy page)
       var month = new Date().toISOString().slice(0, 7);
       var all = store.get(METRICS_KEY, {});
       all[month] = all[month] || {};

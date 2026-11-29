@@ -14,12 +14,15 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 const OK_EMAIL = /@(?:[A-Za-z0-9-]+\.)*(?:example\.(?:com|org|net)|users\.noreply\.github\.com|bouldertree\.invalid)$/i;
 const PHONE = /(?<![\d.])(?:\+?1[\s.-]?)?\(?[2-9]\d{2}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d])/g;
 const OK_PHONE = /555[\s.-]01\d\d/;
+// The one role-based service address a region configures (region.json contacts.webservantEmail) is allowed.
+let roleEmails = [];
+try { const r = JSON.parse(readFileSync(join(root, "platforms", "regional-site", "data", "region.json"), "utf8")); roleEmails = [r.contacts?.webservantEmail].filter((e) => e && e.includes("@")); } catch {}
 const problems = [];
 for (const f of files) {
   let text; try { text = readFileSync(join(root, f), "utf8"); } catch { continue; }
   if (text.includes("\u0000")) continue;
   text.split("\n").forEach((line, i) => {
-    for (const m of line.match(EMAIL) || []) if (!OK_EMAIL.test(m)) problems.push(`${f}:${i + 1}: non-placeholder email "${m}"`);
+    for (const m of line.match(EMAIL) || []) if (!OK_EMAIL.test(m) && !roleEmails.includes(m)) problems.push(`${f}:${i + 1}: non-placeholder email "${m}"`);
     for (const m of line.match(PHONE) || []) if (!OK_PHONE.test(m)) problems.push(`${f}:${i + 1}: possible phone number "${m}"`);
   });
 }

@@ -121,6 +121,27 @@
     }).join("");
   }
 
+  /* ---------- Privacy page: turn counting off, or delete everything saved on this device ---------- */
+  var say = function (t) { var m = $("#privacy-msg"); if (m) { m.className = "msg ok"; m.textContent = t; } };
+  var optout = $("#metrics-optout");
+  if (optout) {
+    var isOff = function () { try { return JSON.parse(localStorage.getItem("bt.metrics.off") || "false"); } catch (e) { return false; } };
+    var label = function () { optout.textContent = isOff() ? "Turn counting back on" : "Turn off counting on this device"; };
+    label();
+    optout.addEventListener("click", function () {
+      try { localStorage.setItem("bt.metrics.off", JSON.stringify(!isOff())); } catch (e) {}
+      label(); say(isOff() ? "Counting is off on this device." : "Counting is on again.");
+    });
+  }
+  var clearAll = $("#device-clear");
+  if (clearAll) clearAll.addEventListener("click", function () {
+    try { Object.keys(localStorage).filter(function (k) { return k.indexOf("bt.") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf("bt-") === 0) caches.delete(k); }); });
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    if (optout) optout.textContent = "Turn off counting on this device";
+    say("Done. Everything this site saved on this device has been deleted.");
+  });
+
   /* ---------- Offline support (same-origin service worker; http(s) only) ---------- */
   var swUrl = document.documentElement.getAttribute("data-sw");
   if (swUrl && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

@@ -14,6 +14,34 @@
     "councilName": { "$ref": "common.defs.json#/$defs/safeText" },
     "shortName": { "$ref": "common.defs.json#/$defs/safeText" },
     "regionBoundaryNote": { "$ref": "common.defs.json#/$defs/verifiableText" },
+    "firstMeetingRequirementSource": { "type": "object", "additionalProperties": false, "required": ["label", "url"], "properties": { "label": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" } } },
+    "contacts": {
+      "type": "object", "additionalProperties": false,
+      "description": "Role-based service contacts only. The repo hygiene check allows exactly these addresses.",
+      "properties": {
+        "webservantEmail": { "anyOf": [ { "$ref": "common.defs.json#/$defs/verify" }, { "type": "string", "format": "email" } ] },
+        "serviceBodyContactUrl": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+        "publicInformationContactUrl": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+        "note": { "$ref": "common.defs.json#/$defs/safeText" }
+      }
+    },
+    "guidelines": {
+      "type": "object", "additionalProperties": false,
+      "description": "Your fellowship's own required wording (disclaimers, notices, quoted Traditions) with sources. Copy it exactly from official sources; core code adds none of its own.",
+      "properties": {
+        "tradition6Disclaimer": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "siteDisclaimersTitle": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "siteDisclaimers": { "type": "array", "items": { "$ref": "common.defs.json#/$defs/safeText" } },
+        "copyrightNotice": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "onlineMeetingDisclaimer": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "eventsDisclaimer": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "traditionEleven": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "traditionSeven": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "traditionsSource": { "type": "object", "additionalProperties": false, "required": ["label", "url"], "properties": { "label": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" } } },
+        "websiteGuidelinesSource": { "type": "object", "additionalProperties": false, "required": ["label", "url"], "properties": { "label": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" } } },
+        "serviceBodyApproval": { "$ref": "common.defs.json#/$defs/verifiableText" }
+      }
+    },
     "firstMeetingRequirement": { "$ref": "common.defs.json#/$defs/verifiableText", "description": "Your fellowship's own wording of its membership requirement, shown on 'What to expect'. Optional; omitted if missing or [VERIFY]." },
     "hotline": {
       "type": "object", "additionalProperties": false, "required": ["label", "number", "helpPageUrl"],
@@ -37,7 +65,9 @@
         "meetingFinder": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
         "flyerSubmissionEndpoint": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
         "groupStrugglesEndpoint": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
-        "familyResources": { "$ref": "common.defs.json#/$defs/verifiableUrl" }
+        "familyResources": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+        "seventhTradition": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+        "contributions": { "$ref": "common.defs.json#/$defs/verifiableUrl" }
       }
     },
     "conference2027": {

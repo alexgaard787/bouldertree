@@ -55,7 +55,9 @@ export function helpCard(region) {
 
 export function firstMeetingCard(extra = "", region = null) {
   // The membership-requirement sentence comes from region.json (firstMeetingRequirement), never from core code.
-  const req = region && region.firstMeetingRequirement && !isVerify(region.firstMeetingRequirement) ? `<li>${esc(region.firstMeetingRequirement)}</li>` : "";
+  const src = region && region.firstMeetingRequirementSource;
+  const cite = src && isHttp(src.url) ? ` <span class="hint">(<a href="${esc(src.url)}">${esc(src.label)}</a>)</span>` : "";
+  const req = region && region.firstMeetingRequirement && !isVerify(region.firstMeetingRequirement) ? `<li>${cite ? `&ldquo;${esc(region.firstMeetingRequirement)}&rdquo;${cite}` : esc(region.firstMeetingRequirement)}</li>` : "";
   return `<div class="card" id="first-meeting">
     <details id="first-meeting-details">
       <summary><strong>First Meeting? What to Expect</strong></summary>

@@ -38,31 +38,31 @@
 <h1>Service, flyers and news</h1>
 <p>For group secretaries, chairs and anyone in service. Everything here works without an account.</p>
 <div class="card" id="news">
-    <h3>Regional &amp; World Council news</h3>
+    <h2>Regional &amp; World Council news</h2>
 
     <ul class="news" data-feed="news">
     <li>
       <span class="src">Regional Council</span> <span class="sample">PLACEHOLDER</span>
-      <h4>Regional Council update</h4>
+      <h3>Regional Council update</h3>
       <p>Placeholder. The Regional Council&#39;s current announcements will appear here once a secretary or Internet Chair posts them.</p>
       <p class="hint">Date: <span class="verify">[VERIFY]</span> · Link <span class="verify">[VERIFY]</span></p>
     </li>
     <li>
       <span class="src">World Council</span> <span class="sample">PLACEHOLDER</span>
-      <h4>World Service update</h4>
+      <h3>World Service update</h3>
       <p>Placeholder. World Council and World Service news will appear here once a confirmed item and link are added.</p>
       <p class="hint">Date: <span class="verify">[VERIFY]</span> · Link <span class="verify">[VERIFY]</span></p>
     </li>
     <li>
       <span class="src">World Council</span> <span class="sample">PLACEHOLDER</span>
-      <h4>August 2027 World Conference: room block</h4>
+      <h3>August 2027 World Conference: room block</h3>
       <p>Reserving a room in the official conference block helps the fellowship meet its room-block quota. Booking link, hotel, dates, and the $0-upfront terms are not confirmed yet.</p>
       <p class="hint">Date: <span class="verify">[VERIFY]</span> · Link <span class="verify">[VERIFY]</span></p>
     </li>
     </ul>
   </div>
 <div class="card" id="flyers">
-    <h3>Regional &amp; World Council flyers</h3>
+    <h2>Regional &amp; World Council flyers</h2>
 
     <p class="hint">Tap a flyer to open it full page. From there you can download it or print a clean sheet with no zooming or screenshots.</p>
     <ul class="gallery" id="gallery" data-feed="flyers">
@@ -76,7 +76,7 @@
     </details>
   </div>
 <div class="card" id="upload">
-    <h3>Chairs: submit a flyer (preview)</h3>
+    <h2>Chairs: submit a flyer (preview)</h2>
     <form id="upload-form" novalidate>
       <label for="up-file">Flyer file (image or PDF)</label>
       <input type="file" id="up-file" accept="image/*,application/pdf">
@@ -101,7 +101,7 @@
     </form>
   </div>
 <div class="card" id="struggles">
-    <h3>Group Struggles &amp; Website Ideas</h3>
+    <h2>Group Struggles &amp; Website Ideas</h2>
     <form id="struggles-form" novalidate>
       <label for="sf-group">Group / area name &amp; meeting schedule (optional)</label>
       <input type="text" id="sf-group" autocomplete="off" value="">
@@ -137,7 +137,7 @@
     </form>
   </div>
 <div class="card accent" id="conference">
-    <h3>August 2027 World Conference: Reserve a Room Now <span class="verify">[VERIFY] $0 upfront</span> <span class="sample">SAMPLE</span></h3>
+    <h2>August 2027 World Conference: Reserve a Room Now <span class="verify">[VERIFY] $0 upfront</span> <span class="sample">SAMPLE</span></h2>
     <p>Reserving a room in the official conference block is described as needing <strong>no payment today</strong>. Booking early helps the fellowship meet its room-block quota so costs and room rates stay on track.</p>
     <dl class="facts">
       <dt>When</dt><dd>August 2027 <span class="verify">[VERIFY] dates</span></dd>
@@ -162,19 +162,20 @@
     <p><button class="btn secondary" type="button" id="conf-ics">Download calendar reminder (.ics)</button></p>
     <p class="hint">The reminder uses the date you pick. If you enter check-in/check-out, your stay is added too.</p>
   </div>
+<p class="hint">Certain information listed herein about the local event, the event location, event activities, and even the host city is included for informational purposes only; so that those attending the event looking for something to do during the event might have that information. The listing of such information here does not, nor should it imply affiliation, cooperation or endorsement of such venues, hotels, or activities by C.A. or by C.A. World Services. If you have further questions or concerns on this matter, please contact the Event Chair.</p>
 <div class="card" id="bootstrapper">
-  <h3>Make a page for your group</h3>
+  <h2>Make a page for your group</h2>
   <p>Each home group can have its own page. It shows the group's meeting and picks up regional news and flyers automatically. A volunteer fills in one file (<code>group.json</code>); the build checks it for names, phone numbers and commercial links, then makes the page. See the plain-language guide <code>docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md</code> in the project.</p>
   <label for="cfg">group.json</label>
   <textarea id="cfg" class="code" spellcheck="false"></textarea>
   <p><button class="btn secondary" type="button" id="cfg-reset">Reset</button> <button class="btn secondary" type="button" id="cfg-dl">Download group.json</button> <button class="btn secondary" type="button" id="ld-copy">Copy JSON-LD</button></p>
   <p class="msg" id="cfg-msg" role="status"></p>
   <ul id="cfg-issues"></ul>
-  <h4>Group page structured data preview</h4>
-  <pre class="out" id="ld-out"></pre>
+  <h3>Group page structured data preview</h3>
+  <pre class="out" id="ld-out" tabindex="0" aria-label="Structured data preview"></pre>
 </div>
 <div class="card" id="metrics">
-    <h3>Zero-surveillance service metrics (this device only)</h3>
+    <h2>Zero-surveillance service metrics (this device only)</h2>
     <p class="hint">Two segments: <strong>People Seeking Recovery</strong> and <strong>People Active in the Fellowship</strong>. Only monthly counts of known actions are kept. No names, IP addresses, cookies, device IDs, timestamps, or third-party trackers. Nothing is sent anywhere. Council roll-up endpoint <span class="verify">[VERIFY]</span></p>
     <pre class="out" id="metrics-out"></pre>
     <p><button class="btn secondary" type="button" id="metrics-export">Download monthly counts</button> <button class="btn secondary" type="button" id="metrics-reset">Clear counts</button></p>
@@ -200,7 +201,10 @@
 <footer>
   <div class="wrap">
     <p>Cocaine Anonymous is self-supporting through its own contributions and is not affiliated with any outside organization, treatment center, or business. Our public relations policy is based on attraction rather than promotion.</p>
-    <p><a href="../council/index.html">Council members</a> · <a href="../meetings.json">Meeting data (Meeting Guide JSON)</a></p>
+    <p>In the spirit of Tradition Six, C.A. is not allied with any sect, denomination, politics, organization or institution.</p>
+    <p>This website is maintained by trusted servants of the Southwest Regional Council, guided by group conscience. Questions, corrections or problems: Webservant email <span class="verify">[VERIFY]</span>.</p>
+    <p><a href="../disclaimers/index.html">Southwest Region Site Disclaimers</a> · <a href="../privacy/index.html">Privacy &amp; anonymity</a> · <a href="../accessibility/index.html">Accessibility</a> · <a href="../contribute/index.html">Self-support</a> · <a href="../council/index.html">Council members</a> · <a href="../meetings.json">Meeting data (Meeting Guide JSON)</a></p>
+    <p class="hint">Cocaine Anonymous World Service Conference Approved Literature. Copyright © <span class="verify">[VERIFY]</span> year Cocaine Anonymous World Services, Inc. &quot;C.A.&quot;, &quot;Cocaine Anonymous&quot; and the C.A. logo are registered trademarks of Cocaine Anonymous World Services, Inc. All rights reserved.</p>
     <p>C.A. Southwest Region · Regional site <span class="verify">[VERIFY]</span> · Fellowship logos and brand assets <span class="verify">[VERIFY] approved files</span></p>
   </div>
 </footer>

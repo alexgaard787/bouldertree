@@ -30,7 +30,7 @@ test("every page: strict CSP, noindex, no inline executable script, nothing load
 test("every internal link points at a file the build writes", () => {
   for (const [p, h] of html) {
     for (const [, href] of h.matchAll(/\bhref="([^"#?]+)(?:[#?][^"]*)?"/g)) {
-      if (/^(mailto|tel|data|blob):/.test(href)) continue;
+      if (/^(mailto|tel|data|blob|https?):/.test(href)) continue;
       const target = normalize(join(dirname(p), href)).split("\\").join("/");
       assert.ok(res.files.has(target), `${p} -> ${href} (${target})`);
     }
@@ -104,4 +104,22 @@ test("service worker caches only this site's own files", () => {
 
 test("V1 single-page site is untouched by the beta build", () => {
   assert.ok(existsSync(new URL("../../../platforms/regional-site/site/index.html", import.meta.url)));
+});
+
+test("guidelines: required wording comes from region.json and appears where it should", async () => {
+  const { readFileSync } = await import("node:fs");
+  const region = JSON.parse(readFileSync(new URL("../../../platforms/regional-site/data/region.json", import.meta.url), "utf8"));
+  const g = region.guidelines;
+  const e = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  for (const p of ["disclaimers/index.html", "privacy/index.html", "accessibility/index.html", "contribute/index.html"]) assert.ok(res.files.has(p), p);
+  for (const [p, h] of html) {
+    assert.ok(h.includes(e(g.tradition6Disclaimer)), `${p}: Tradition Six disclaimer in footer`);
+    assert.ok(h.includes(`disclaimers/index.html">${e(g.siteDisclaimersTitle)}</a>`), `${p}: link titled "${g.siteDisclaimersTitle}"`);
+    assert.ok(!/donate|paypal|stripe|venmo|cash\s?app/i.test(h.replace(/no donate button/gi, "")), `${p}: no donation or payment wording/links`);
+  }
+  const disc = text("disclaimers/index.html");
+  for (const d of g.siteDisclaimers) assert.ok(disc.includes(e(d)), "every site disclaimer, word for word");
+  assert.ok(text("contribute/index.html").includes("does not collect money"));
+  assert.ok(text("groups/bottom-line-club-101/index.html").includes(e(g.onlineMeetingDisclaimer).slice(0, 60)), "hybrid group shows the online meeting disclaimer");
+  assert.ok(text("service/index.html").includes(e(g.eventsDisclaimer).slice(0, 60)), "conference card carries the events disclaimer");
 });

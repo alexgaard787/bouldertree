@@ -146,7 +146,7 @@ nav.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
 .filters .opt{align-self:end;min-height:var(--tap);align-items:center}
 .meeting-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
 .meeting{border:1px solid var(--line);border-left:6px solid var(--green);border-radius:8px;padding:.75rem 1rem;overflow-wrap:anywhere}
-.meeting h3{margin:0 0 .25rem;font-size:1.1rem}
+.meeting h2,.meeting h3{margin:0 0 .25rem;font-size:1.1rem}
 .meeting .when{font-weight:700}
 .meeting .tags{display:flex;flex-wrap:wrap;gap:.35rem;list-style:none;padding:0;margin:.4rem 0}
 .meeting .tags li{font-size:.8rem;font-weight:700;background:var(--green-tint);color:var(--green-dark);border-radius:6px;padding:.05rem .45rem}
@@ -162,3 +162,4 @@ nav.site-nav a[aria-current="page"]{background:var(--green);color:#fff}
 .notice{background:var(--verify-bg);border:1px solid #E0C36A;border-radius:8px;padding:.75rem 1rem;color:var(--verify-ink)}
 .install{display:none}
 .install.show{display:inline-flex}
+.card h2{font-size:1.2rem;margin:.25rem 0 .5rem}

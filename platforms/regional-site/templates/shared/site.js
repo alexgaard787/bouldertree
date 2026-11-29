@@ -26,6 +26,7 @@
   var metrics = {
     track: function (segment, event) {
       if (!ALLOWED[segment] || ALLOWED[segment].indexOf(event) < 0) return;   // unknown events are dropped
+      if (store.get("bt.metrics.off", false)) return;                          // visitor turned counting off (privacy page)
       var month = new Date().toISOString().slice(0, 7);
       var all = store.get(METRICS_KEY, {});
       all[month] = all[month] || {};

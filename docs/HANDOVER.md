@@ -38,6 +38,8 @@ Steps on github.com: open the file → pencil icon → change only the text betw
 
 Meeting lists: link your fellowship's official meeting finder in `region.json` (`links.meetingFinder`) instead of retyping every meeting `[VERIFY - Manual Lookup Needed]`. The site lists only meetings of groups that have a `group.json`, and it writes `meetings.json` (Meeting Guide format) automatically. Nobody edits that file by hand.
 
+Before publishing, check `docs/GUIDELINES-COMPLIANCE.md` (which rules apply, and what is still waiting for council).
+
 Never post: last names, photos of members, personal phone numbers or emails, addresses of private homes.
 
 ## 4. Rotation checklist (outgoing → incoming)
@@ -45,7 +47,7 @@ Never post: last names, photos of members, personal phone numbers or emails, add
 - [ ] Group conscience confirms the incoming servant (recorded in the minutes, not on the site)
 - [ ] Incoming added to the vault and every account; 2FA set up on their own device
 - [ ] One walkthrough: edit `news.json`, run "Rebuild pages", approve a change, read a failed check
-- [ ] Outgoing removed from the vault and every account; passwords rotated
+- [ ] Outgoing removed from the vault and every account; passwords and logins changed within 3 business days (your fellowship's finance guidance may set this; for C.A. see `docs/GUIDELINES-COMPLIANCE.md`)
 - [ ] Section 1 of this file updated (titles and terms only)
 
 ## 5. Annual renewals (put them in the group calendar, 30 days ahead)

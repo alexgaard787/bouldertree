@@ -97,6 +97,7 @@ const NAV = [
 ];
 
 function page({ path, title, description, region, body, jsonld = null, data, extraScripts = "", crumbs = [], hasHelpCard = false, robots = "noindex, nofollow" }) {
+  body = headingsInOrder(body);
   const up = "../".repeat(path.split("/").length - 1); // relative prefix back to the site root
   const theme = themeColor(region);
   const navLinks = NAV.map(([href, label]) => `<li><a href="${up}${href}"${href === path ? ' aria-current="page"' : ""}>${C.esc(label)}</a></li>`).join("");
@@ -143,7 +144,7 @@ ${jsonld ? `<script type="application/ld+json">\n${C.scriptJson(jsonld)}\n</scri
 <main id="main" class="wrap">
 ${body}
 </main>
-${C.footer(region, `<p><a href="${up}council/index.html">Council members</a> · <a href="${up}meetings.json">Meeting data (Meeting Guide JSON)</a></p>`)}
+${C.footer(region, footerExtra(region, up))}
 <nav class="actionbar" aria-label="Quick actions">
   <a href="${helpHref}" data-metric="seekers:hotline_click">Need Help</a>
   <a href="${up}meetings/index.html" data-metric="seekers:happening_next_view">Meetings</a>
@@ -160,6 +161,31 @@ ${extraScripts}<script src="${up}assets/app.js"></script>
 
 // Brand colour from region.json (brand.primaryColor), with a safe default.
 export const themeColor = (region) => (/^#[0-9A-Fa-f]{6}$/.test(region.brand?.primaryColor || "") ? region.brand.primaryColor : "#00594F");
+
+// Text from region.json may contain [VERIFY]; show it as a visible "not confirmed" badge.
+const withBadges = (t) => C.esc(t).split("[VERIFY]").join(C.badge());
+const G = (region) => region.guidelines || {};
+const cited = (src) => (src && C.isHttp(src.url) ? `<a href="${C.esc(src.url)}">${C.esc(src.label)}</a>` : src ? C.esc(src.label) : "");
+
+// Footer on every page: required notices come from region.json (guidelines), never from core code.
+function footerExtra(region, up) {
+  const g = G(region), c = region.contacts || {};
+  const mail = c.webservantEmail && !C.isVerify(c.webservantEmail) ? `<a href="mailto:${C.esc(c.webservantEmail)}">email the Webservant</a>` : `Webservant email ${C.badge()}`;
+  return [
+    g.tradition6Disclaimer ? `<p>${withBadges(g.tradition6Disclaimer)}</p>` : "",
+    `<p>This website is maintained by trusted servants of the ${C.esc(region.councilName)}, guided by group conscience. Questions, corrections or problems: ${mail}.</p>`,
+    `<p><a href="${up}disclaimers/index.html">${C.esc(g.siteDisclaimersTitle && !C.isVerify(g.siteDisclaimersTitle) ? g.siteDisclaimersTitle : "Site disclaimers")}</a> · <a href="${up}privacy/index.html">Privacy &amp; anonymity</a> · <a href="${up}accessibility/index.html">Accessibility</a> · <a href="${up}contribute/index.html">Self-support</a> · <a href="${up}council/index.html">Council members</a> · <a href="${up}meetings.json">Meeting data (Meeting Guide JSON)</a></p>`,
+    g.copyrightNotice ? `<p class="hint">${withBadges(g.copyrightNotice)}</p>` : "",
+  ].filter(Boolean).join("\n    ");
+}
+
+// Shared cards use <h3>; on a beta page that has no <h2> section heading, move every heading up one
+// level so the outline goes h1 > h2 > h3 without gaps (WCAG 1.3.1 / screen-reader navigation).
+export function headingsInOrder(body) {
+  const firstH2 = body.search(/<h2\b(?![^>]*id="lb-title")/), firstH3 = body.search(/<h3\b/);
+  if (firstH3 < 0 || (firstH2 >= 0 && firstH2 < firstH3)) return body;
+  return body.replace(/<(\/?)h([3-6])\b/g, (_, slash, n) => `<${slash}h${n - 1}`);
+}
 
 // Every link to another website opens without sharing where the visitor came from.
 export function externalRel(tag) {
@@ -224,7 +250,8 @@ export function buildBeta({ outDir = BETA_OUT } = {}) {
     path: "index.html", region, jsonld: regionLd, data: data(), hasHelpCard: true,
     title: `${name} · Meetings, help and service`,
     description: `${region.fellowship} meetings, help, and service across the ${region.regionName}. No dues or fees. Find a meeting by area, day, or in person or online.`,
-    body: `<h1>${C.esc(region.councilName)}</h1>
+    body: `<p class="hint">Official logo: ${C.isVerify(region.brand?.logoAsset) || !region.brand?.logoAsset ? `${C.badge("approved logo file")} (only the unaltered, approved file may be used; until then no logo is shown)` : ""}</p>
+<h1>${C.esc(region.councilName)}</h1>
 <p>${C.esc(region.fellowship)} meetings, help, and service across the ${C.esc(region.regionName)}. Anyone who wants to stop using is welcome. There are no dues or fees.</p>
 <div class="hero-actions">
   <a class="primary" href="#help" data-metric="seekers:hotline_click"><strong>Need help now</strong><span>Hotline and crisis lines</span></a>
@@ -247,7 +274,8 @@ ${C.newsList({ items: news.items.slice(0, 2) }, { heading: "Latest from the coun
 <p>No sign-up or account is needed. Filter by area, day, or in person or online. Meetings starting soonest are shown first.</p>
 ${finderForm(region)}
 ${meetingList(meetings, all, "../")}
-<p class="hint">Full regional meeting list ${C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">open</a>` : C.badge("meeting finder link")}</p>`,
+<p>More meetings: ${C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">the official meeting finder</a>` : C.badge("meeting finder link")}</p>
+${G(region).onlineMeetingDisclaimer ? `<p class="hint"><strong>Online and hybrid meetings:</strong> ${withBadges(G(region).onlineMeetingDisclaimer)}</p>` : ""}`,
   }));
 
   // Newcomers, families, aftercare (Section A)
@@ -275,6 +303,7 @@ ${C.flyerGallery(flyers)}
 ${C.chairUpload(region)}
 ${C.strugglesForm(region)}
 ${C.conferenceCard(region)}
+${region.conference2027?.enabled && G(region).eventsDisclaimer ? `<p class="hint">${withBadges(G(region).eventsDisclaimer)}</p>` : ""}
 <div class="card" id="bootstrapper">
   <h3>Make a page for your group</h3>
   <p>Each home group can have its own page. It shows the group's meeting and picks up regional news and flyers automatically. A volunteer fills in one file (<code>group.json</code>); the build checks it for names, phone numbers and commercial links, then makes the page. See the plain-language guide <code>docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md</code> in the project.</p>
@@ -284,7 +313,7 @@ ${C.conferenceCard(region)}
   <p class="msg" id="cfg-msg" role="status"></p>
   <ul id="cfg-issues"></ul>
   <h4>Group page structured data preview</h4>
-  <pre class="out" id="ld-out"></pre>
+  <pre class="out" id="ld-out" tabindex="0" aria-label="Structured data preview"></pre>
 </div>
 ${C.metricsCard()}
 ${C.lightboxAndPrintSheet()}`,
@@ -342,6 +371,7 @@ ${C.firstMeetingCard("", region)}`,
   </dl>
   <div class="actions">${gm.map(([m, i]) => `<button class="btn secondary" type="button" data-ics="${i}">Add ${C.esc(m.day)} meeting to calendar</button>`).join(" ")}</div>
   <p class="hint">${C.esc(cfg.seventhTraditionNote || "")}</p>
+  ${gm.some(([m]) => /online|hybrid/.test(m.attendance)) && G(region).onlineMeetingDisclaimer ? `<p class="hint"><strong>Online and hybrid meetings:</strong> ${withBadges(G(region).onlineMeetingDisclaimer)}</p>` : ""}
 </div>
 ${C.firstMeetingCard("", region)}
 ${C.newsList(news, { inheritedNote: "Shared from the regional site automatically." })}
@@ -364,6 +394,90 @@ ${C.newsList(news, { inheritedNote: "Shared from the regional site automatically
   <li>Reports and files: an upload path into shared folders organized by meeting and service position ${C.badge("upload path")}</li>
 </ul></div>
 <div class="card"><h2>Service positions</h2><p>Spaces would belong to positions, named by title only, so they pass cleanly to the next trusted servant. Position list ${C.badge("position titles")}</p></div>`,
+  }));
+
+  // Site disclaimers (required wording comes from region.json guidelines)
+  const g = G(region), contacts = region.contacts || {};
+  const discTitle = g.siteDisclaimersTitle && !C.isVerify(g.siteDisclaimersTitle) ? g.siteDisclaimersTitle : "Site disclaimers";
+  files.set("disclaimers/index.html", page({
+    path: "disclaimers/index.html", region, data: data(), crumbs: [["index.html", name], ["", discTitle]],
+    title: `${discTitle} · ${name}`, description: `Disclaimers for the ${region.shortName} website.`,
+    body: `<h1>${C.esc(discTitle)}</h1>
+${(g.siteDisclaimers || []).length ? `<ol>${g.siteDisclaimers.map((d) => `<li><p>${withBadges(d)}</p></li>`).join("")}</ol>` : `<p>${C.badge("disclaimer wording from your fellowship's website guidelines")}</p>`}
+${g.tradition6Disclaimer ? `<p>${withBadges(g.tradition6Disclaimer)}</p>` : ""}
+${g.eventsDisclaimer ? `<h2>Events</h2><p>${withBadges(g.eventsDisclaimer)}</p>` : ""}
+${g.onlineMeetingDisclaimer ? `<h2>Online and hybrid meetings</h2><p>${withBadges(g.onlineMeetingDisclaimer)}</p>` : ""}
+<h2>Approval</h2><p>Approval of this website by the service body: ${withBadges(g.serviceBodyApproval || "[VERIFY]")}</p>
+${g.websiteGuidelinesSource ? `<p class="hint">Wording source: ${cited(g.websiteGuidelinesSource)}</p>` : ""}`,
+  }));
+
+  // Privacy and anonymity: describes exactly what this code does
+  files.set("privacy/index.html", page({
+    path: "privacy/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Privacy & anonymity"]],
+    title: `Privacy and anonymity · ${name}`, description: "What this website collects (nothing about you), what stays on your device, and how anonymity is protected.",
+    body: `<h1>Privacy and anonymity</h1>
+<h2>In short</h2>
+<ul>
+  <li>This website does not ask for your name, phone number or email, and has no account or sign-up.</li>
+  <li>No cookies, no advertising, no analytics or tracking services, and nothing is loaded from other websites.</li>
+  <li>The forms on the service page are previews: what you type stays in your browser and is not sent anywhere. Sending is ${C.badge("not switched on")}.</li>
+</ul>
+<h2>What stays on your own device</h2>
+<ul>
+  <li><strong>Monthly counts of button taps</strong> (for example "opened a flyer"), with no date, time, name or ID, so trusted servants can see which parts of the site help. They never leave your device unless you choose "Download monthly counts".</li>
+  <li>If you use the conference card: your answer (booked / planning / not yet) and optional dates.</li>
+  <li>A copy of the pages so the site works with no signal.</li>
+</ul>
+<p><button class="btn secondary" type="button" id="metrics-optout">Turn off counting on this device</button> <button class="btn secondary" type="button" id="device-clear">Delete everything this site saved on this device</button></p>
+<p class="msg" id="privacy-msg" role="status"></p>
+<h2>The web host</h2>
+<p>The company that hosts these pages may keep standard server logs (such as IP addresses) under its own policy. Hosting provider and its policy: ${C.badge("host")}</p>
+<h2>Anonymity</h2>
+${g.traditionEleven ? `<blockquote><p>&ldquo;${withBadges(g.traditionEleven)}&rdquo;</p><footer>Tradition Eleven${g.traditionsSource ? `, ${cited(g.traditionsSource)}` : ""}</footer></blockquote>` : ""}
+<ul>
+  <li>No member names, photos or personal contact details appear on this site. Flyers are checked for names, phone numbers and emails before they can be previewed.</li>
+  <li>For the media: please protect the anonymity of members at the level of all public media. Public information contact: ${C.isHttp(contacts.publicInformationContactUrl) ? `<a href="${C.esc(contacts.publicInformationContactUrl)}">contact</a>` : C.badge("public information contact")}</li>
+  <li>When a callback service is switched on, a caller's number is used only to connect the call and is then deleted. ${C.badge("callback service not live")}</li>
+</ul>`,
+  }));
+
+  // Accessibility statement (W3C WAI guidance: commitment, measures, limits, feedback, date)
+  files.set("accessibility/index.html", page({
+    path: "accessibility/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Accessibility"]],
+    title: `Accessibility · ${name}`, description: "How this website aims to be usable by everyone, known limits, and how to report a problem.",
+    body: `<h1>Accessibility</h1>
+<p>We want everyone to be able to use this website, including people using screen readers, keyboards, phones or slow connections. Our target is the Web Content Accessibility Guidelines (WCAG) 2.2, level AA.</p>
+<h2>What we do</h2>
+<ul>
+  <li>A "Skip to main content" link, clear headings and labelled page regions.</li>
+  <li>Text and buttons with strong colour contrast, a visible focus outline, and large tap targets.</li>
+  <li>Pages can be read without JavaScript; the meeting list is plain text first.</li>
+  <li>No moving content, no time limits, and pages that work offline after one visit.</li>
+  <li>Pages are checked with automated tools (HTML validation and the axe-core accessibility checker). Last automated check: 29 November 2026.</li>
+</ul>
+<h2>Known limits</h2>
+<ul>
+  <li>Flyer images: words inside an image cannot be read by screen readers. Each flyer has a short text description; event details should also be posted as text.</li>
+  <li>Automated tests cannot find every problem. A review by people who use assistive technology: ${C.badge("not yet done")}</li>
+</ul>
+<h2>Tell us about a problem</h2>
+<p>${contacts.webservantEmail && !C.isVerify(contacts.webservantEmail) ? `<a href="mailto:${C.esc(contacts.webservantEmail)}">Email the Webservant</a>` : `Webservant email ${C.badge()}`}. Please describe the page and what happened; you do not need to give your name.</p>
+<p class="hint">Statement last reviewed: ${C.badge("date")}</p>`,
+  }));
+
+  // Self-support (Seventh Tradition): this site never handles money
+  files.set("contribute/index.html", page({
+    path: "contribute/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Self-support"]],
+    title: `Self-support · ${name}`, description: "How the fellowship pays its own way. This website does not collect money.",
+    body: `<h1>Self-support</h1>
+${g.traditionSeven ? `<blockquote><p>&ldquo;${withBadges(g.traditionSeven)}&rdquo;</p><footer>Tradition Seven${g.traditionsSource ? `, ${cited(g.traditionsSource)}` : ""}</footer></blockquote>` : ""}
+<ul>
+  <li><strong>This website does not collect money</strong> and has no donate button.</li>
+  <li>There are no dues or fees. Newcomers never need to put anything in the basket.</li>
+  <li>Contributions come only from members, through their groups. Gifts from outside the fellowship are declined.</li>
+  <li>Group and service treasurers report to their business meetings. Financial reports are not posted on this public site.</li>
+</ul>
+<p>How contributions move through the service structure: ${C.isHttp(region.links.seventhTradition) ? `<a href="${C.esc(region.links.seventhTradition)}">read about the Seventh Tradition</a>` : C.badge("link")} · Member contributions to world services: ${C.isHttp(region.links.contributions) ? `<a href="${C.esc(region.links.contributions)}">world services page</a>` : C.badge("link")}</p>`,
   }));
 
   // 404

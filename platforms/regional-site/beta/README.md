@@ -13,6 +13,8 @@ The V1 single-page site in `../site/` is kept as it is. This beta is generated n
 | Self-hosted Open Sans (SIL OFL, `assets/fonts/OFL.txt`) | Brand font with no request to any font service |
 | Shared CSS/JS files and a strict Content-Security-Policy (`script-src 'self'`, no inline scripts) | Faster repeat visits, safer pages |
 | Offline support (service worker caching only this site's files) and an installable web-app manifest | Help information and meetings still open with no signal |
+| Site Disclaimers, Privacy & anonymity, Accessibility and Self-support (7th Tradition) pages, plus a footer with the Tradition Six disclaimer, copyright notice and Webservant contact. All wording comes from `region.json` → `guidelines` | Follows the C.A. IT Committee website requirements; see `docs/GUIDELINES-COMPLIANCE.md` for each rule, its source and what is still `[VERIFY]` |
+| Headings in order and an axe-core accessibility scan (0 violations at 375 and 1280 px, 29 Nov 2026) | Aims at WCAG 2.2 AA for screen-reader and keyboard users |
 | `robots.txt` blocks search engines during beta; `sitemap.xml` is written only once `region.json` has a confirmed site URL | Nothing is indexed before the service body approves launch |
 
 Deferred on purpose (kept simple): a full meeting-directory app such as tsml-ui (MIT) would load code from a CDN and break the no-external-requests rule unless self-hosted; council log-in area (waiting for the council's decision); server-side conference counters; condensed font face.
