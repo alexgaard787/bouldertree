@@ -35,6 +35,7 @@
         "copyrightNotice": { "$ref": "common.defs.json#/$defs/verifiableText" },
         "onlineMeetingDisclaimer": { "$ref": "common.defs.json#/$defs/verifiableText" },
         "eventsDisclaimer": { "$ref": "common.defs.json#/$defs/verifiableText" },
+        "externalLinkDisclaimer": { "$ref": "common.defs.json#/$defs/verifiableText", "description": "Shown next to any link to a business (hotel booking, payment, map). {business} is replaced with the business name. Source: C.A. IT Committee Workbook, website requirement 8." },
         "traditionEleven": { "$ref": "common.defs.json#/$defs/verifiableText" },
         "traditionSeven": { "$ref": "common.defs.json#/$defs/verifiableText" },
         "traditionsSource": { "type": "object", "additionalProperties": false, "required": ["label", "url"], "properties": { "label": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" } } },

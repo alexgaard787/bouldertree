@@ -28,6 +28,7 @@ The regional details live in `platforms/regional-site/data/` (each file is check
 
 - `news.json`: announcements
 - `flyers.json`: event flyers. Each has an `eventEndDate`. A daily check fails when a flyer's event has ended; the fix is to run `npm run archive:flyers` (or ask the Web Servant), which moves it to "Past events".
+- `events.json`: upcoming conventions (dates, hotel group rate, booking deadline, official booking and registration links). Copy facts word for word from the host's page and list it in `sources`; leave anything unconfirmed as `[VERIFY]`, and the button stays hidden until its link is real.
 - `region.json`: region and area names, the official hotline, links, the conference card
 
 Each local group with its own page has one file: `forks/<group>/group.json` (made from a copy of `apps/group-bootstrapper/examples/bottom-line-club-101.v2.json`). See `docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md`.

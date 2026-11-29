@@ -123,3 +123,38 @@ test("guidelines: required wording comes from region.json and appears where it s
   assert.ok(text("groups/bottom-line-club-101/index.html").includes(e(g.onlineMeetingDisclaimer).slice(0, 60)), "hybrid group shows the online meeting disclaimer");
   assert.ok(text("service/index.html").includes(e(g.eventsDisclaimer).slice(0, 60)), "conference card carries the events disclaimer");
 });
+
+test("events: page per event, buttons only for confirmed links, disclaimer beside the hotel link, calendar files", async () => {
+  const { readFileSync } = await import("node:fs");
+  const data = JSON.parse(readFileSync(new URL("../../../platforms/regional-site/data/events.json", import.meta.url), "utf8"));
+  const region = JSON.parse(readFileSync(new URL("../../../platforms/regional-site/data/region.json", import.meta.url), "utf8"));
+  assert.ok(res.files.has("events/index.html"));
+  for (const e of data.items) {
+    const p = `events/${e.slug}/index.html`, h = text(p);
+    assert.ok(res.files.has(p), p);
+    const amp = (u) => u.replace(/&/g, "&amp;");
+    const hotelBtn = /^https?:\/\//.test(e.hotel.bookingUrl) && !e.hotel.bookingUrl.includes("[VERIFY]");
+    assert.equal(h.includes(">Reserve your room<span"), hotelBtn, `${p}: reserve button only with a confirmed link`);
+    if (hotelBtn) {
+      const at = h.indexOf(amp(e.hotel.bookingUrl));
+      const tag = h.slice(h.lastIndexOf("<a", at), h.indexOf(">", at) + 1);
+      assert.match(tag, /rel="noopener noreferrer"/, "outside link drops referrer");
+      assert.match(tag, /target="_blank"/);
+      assert.ok(h.includes("opens " + e.hotel.business), "says it opens another site in a new tab");
+      const disc = region.guidelines.externalLinkDisclaimer.split("{business}").join(e.hotel.business).replace(/&/g, "&amp;");
+      const d = h.indexOf(disc.slice(0, 80).replace(/'/g, "&#39;"));
+      assert.ok(d > at && d - at < 600, "Tradition Six / business disclaimer right after the booking link");
+    }
+    assert.equal(h.includes(">Register<span"), /^https?:\/\//.test(e.registration.url), `${p}: register button only with a confirmed link`);
+    const ics = text(`events/${e.slug}/event.ics`);
+    assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+    assert.ok(ics.includes(`DTSTART;VALUE=DATE:${e.startDate.replace(/-/g, "")}`), "all-day start when times are not confirmed");
+    assert.ok(!ics.includes("[VERIFY]"));
+    const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(ld["@type"], "Event");
+    assert.equal(ld.startDate, e.startDate);
+    assert.ok(!("offers" in ld), "no prices in structured data until confirmed");
+  }
+  const featured = data.items.filter((e) => e.featured);
+  for (const e of featured) assert.ok(text("index.html").includes(`events/${e.slug}/index.html`), "featured event card on the home page");
+});

@@ -36,7 +36,7 @@ Not found: a C.A. or reliable nonprofit source for conflict-of-interest or recor
 | 5. "<name> Site Disclaimers" link at the bottom of the home page, to a page with disclaimers a, b, c | Footer link "Southwest Region Site Disclaimers" (every page, including home) → `disclaimers/index.html`. a and c are word for word; b is adapted ("the Southwest Region or the Areas within" instead of "<your local area> Area or the Districts within"). A build test checks the wording | **Met**, with **[VERIFY] council** on the wording of b |
 | 6. Copyright notice on pages that quote C.A. literature; name the piece quoted | Footer of every page carries the notice from S1. Quotes (Traditions Three, Seven, Eleven) name the source and link it | **Partial**: the year is `[VERIFY]` (S1 shows "<year>") |
 | 7. Newsletters and personal stories approved by the service body and the Regional Trustee | No stories are posted. Every beta page says it is sample data | **Met** for now; add an approval step before any story is posted, **[VERIFY] council** |
-| 8. Tradition Six disclaimer next to any map or payment link | No map links and no payment links exist | **Met** (nothing to disclaim) |
+| 8. Tradition Six disclaimer next to any map or payment link | No map or payment links. The same disclaimer (`region.json` `guidelines.externalLinkDisclaimer`, business name filled in) sits directly under the hotel booking button on event pages; a build test checks it | **Met** |
 | Privacy policy; disclose cookies or device storage with an opt-out | `privacy/index.html`: nothing is collected or sent; lists what is saved on the device (`bt.*` keys, offline copy). Buttons turn counting off and delete everything saved | **Met** (host server logs: **[VERIFY] council**, see D) |
 | Online/hybrid meeting disclaimer | `region.json` `guidelines.onlineMeetingDisclaimer`, shown on the meetings page and on online/hybrid group pages | **Met** |
 | Event venue disclaimer | `region.json` `guidelines.eventsDisclaimer`, shown under the conference card | **Met** |
@@ -45,10 +45,10 @@ Not found: a C.A. or reliable nonprofit source for conflict-of-interest or recor
 
 | Rule | How the repo meets it | Status |
 |---|---|---|
-| No links to non-C.A. websites (commercial, government, nonprofit, treatment, other 12-step, members' pages, non-C.A. events) | The beta links only to ca.org pages and PDFs (checked 29 Nov 2026). Crisis numbers (911/988) are plain text, not links | **Met**; whether plain-text crisis numbers are wanted: **[VERIFY] council** |
+| No links to non-C.A. websites (commercial, government, nonprofit, treatment, other 12-step, members' pages, non-C.A. events) | The beta links to ca.org, to C.A. Area and convention sites (ca-scta.org, caws2027.org) and to one hotel group-rate booking page (Marriott) for the 2027 Southwest Regional Convention, which the host Area's own site links. The booking link carries the requirement-8 disclaimer right below it, plus the event disclaimer. Crisis numbers (911/988) are plain text, not links | **Partial**: the hotel booking link is not one of the two listed exceptions (maps, payment gateways); keep it, with the disclaimer, only if council agrees **[VERIFY] council**. Plain-text crisis numbers: **[VERIFY] council** |
 | Only literature currently approved by the WSC; no copyright violations | Only short quotes of the Traditions from the World Service Manual (S2), each linked to its source. Nothing from "Hope, Faith & Courage", "Hope, Faith & Courage II" or "A Quiet Peace" | **Met** |
 | No outside issues (religion, politics, drug policy) | No such content | **Met**, keep reviewing news items |
-| No advertising, even if the host requires it | GitHub Pages shows no ads. The conference hotel is named only as C.A. business (allowed) | **Met**; the room-block link stays `[VERIFY]`: a hotel booking link would be a commercial link and needs the Tradition Six disclaimer or a council decision |
+| No advertising, even if the host requires it | GitHub Pages shows no ads. Convention hotels are named only as C.A. business (allowed). Event pages quote only booking terms (rate, deadline, cancellation, age rule), not hotel marketing | **Met** |
 | Nothing that breaks anyone's anonymity | Schemas reject emails and phone numbers in config. The flyer anonymity scan flags what looks like a full name or contact details. Group pages show first names or titles only | **Met** |
 | No material that brings C.A. into public controversy | No such content | **Met** |
 | Chat rooms must not be used | The site has no chat or comments | **Met** for the website. Note for council: the website rule says nothing about servants' own messaging groups |
@@ -101,7 +101,7 @@ Not found: a C.A. or reliable nonprofit source for conflict-of-interest or recor
 4. Confirm the adapted wording of disclaimer b, and the copyright year.
 5. Name the Public Information contact for press questions.
 6. Move the repository and site to a fellowship-owned account with two admins.
-7. Decide on plain-text crisis numbers (911/988).
+7. Decide on plain-text crisis numbers (911/988), and confirm the hotel booking link on the convention page (with its disclaimer) is acceptable.
 8. Raise the Option B / registered-charity conflict with the World Service Manual's Region guidance.
 9. How to apply ® beside the name on a regional site.
 10. A person to do the accessibility review; confirm the host's server-log practice for the privacy page.

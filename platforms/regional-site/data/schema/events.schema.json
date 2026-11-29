@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.bouldertree.invalid/platforms/regional-site/data/schema/events.schema.json",
+  "title": "Upcoming events (events.json)",
+  "description": "Events with their official registration and hotel links. Facts come from the host's official page (listed in sources). Unconfirmed values are \"[VERIFY]\" and are never shown as fact; no names, emails or phone numbers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "items"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "_note": { "type": "string" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug", "title", "host", "startDate", "endDate", "city", "registration", "hotel", "contact", "sources"],
+        "properties": {
+          "slug": { "$ref": "common.defs.json#/$defs/slug" },
+          "featured": { "type": "boolean" },
+          "title": { "$ref": "common.defs.json#/$defs/safeText" },
+          "host": { "$ref": "common.defs.json#/$defs/safeText" },
+          "hostUrl": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+          "startDate": { "type": "string", "format": "date" },
+          "endDate": { "type": "string", "format": "date" },
+          "startTime": { "anyOf": [{ "$ref": "common.defs.json#/$defs/verify" }, { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }] },
+          "endTime": { "anyOf": [{ "$ref": "common.defs.json#/$defs/verify" }, { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }] },
+          "timezone": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "city": { "$ref": "common.defs.json#/$defs/safeText" },
+          "state": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "stateCode": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "country": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "venue": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "summary": { "$ref": "common.defs.json#/$defs/safeText" },
+          "registration": {
+            "type": "object", "additionalProperties": false, "required": ["url"],
+            "properties": {
+              "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+              "prices": { "$ref": "common.defs.json#/$defs/verifiableText" },
+              "deadline": { "$ref": "common.defs.json#/$defs/verifiableDate" }
+            }
+          },
+          "hotel": {
+            "type": "object", "additionalProperties": false, "required": ["name", "business", "bookingUrl"],
+            "properties": {
+              "name": { "$ref": "common.defs.json#/$defs/verifiableText" },
+              "business": { "$ref": "common.defs.json#/$defs/safeText" },
+              "rate": { "$ref": "common.defs.json#/$defs/verifiableText" },
+              "rateLabel": { "$ref": "common.defs.json#/$defs/safeText" },
+              "bookBy": { "$ref": "common.defs.json#/$defs/verifiableDate" },
+              "code": { "$ref": "common.defs.json#/$defs/verifiableText" },
+              "bookingUrl": { "$ref": "common.defs.json#/$defs/verifiableUrl" },
+              "bookingPageNotes": { "type": "array", "items": { "$ref": "common.defs.json#/$defs/safeText" } },
+              "bookingPageHelp": { "$ref": "common.defs.json#/$defs/safeText" }
+            }
+          },
+          "accessibility": { "$ref": "common.defs.json#/$defs/verifiableText" },
+          "contact": {
+            "type": "object", "additionalProperties": false, "required": ["role"],
+            "properties": { "role": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "$ref": "common.defs.json#/$defs/verifiableUrl" } }
+          },
+          "sources": {
+            "type": "array", "minItems": 1,
+            "items": { "type": "object", "additionalProperties": false, "required": ["label", "url", "checked"],
+              "properties": { "label": { "$ref": "common.defs.json#/$defs/safeText" }, "url": { "type": "string", "format": "uri", "pattern": "^https?://" }, "checked": { "type": "string", "format": "date" } } }
+          }
+        }
+      }
+    }
+  }
+}

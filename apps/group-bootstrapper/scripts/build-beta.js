@@ -93,6 +93,7 @@ const NAV = [
   ["meetings/index.html", "Find a meeting"],
   ["newcomers/index.html", "New? Start here"],
   ["areas/index.html", "Areas"],
+  ["events/index.html", "Events"],
   ["service/index.html", "Service & flyers"],
 ];
 
@@ -193,6 +194,117 @@ export function externalRel(tag) {
   return tag.replace(/\s+rel="[^"]*"/i, "").replace(/^<a\b/, '<a rel="noopener noreferrer"');
 }
 
+/* ---------- Events (data/events.json) ---------- */
+const longDate = (iso, withYear = true) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", ...(withYear ? { year: "numeric" } : {}) });
+export const dateRange = (e) => (e.startDate === e.endDate ? longDate(e.startDate) : `${longDate(e.startDate, e.startDate.slice(0, 4) !== e.endDate.slice(0, 4))} to ${longDate(e.endDate)}`);
+const known = (v) => v != null && v !== "" && !C.isVerify(v);
+const place = (e) => [e.city, known(e.state) ? e.state : ""].filter(Boolean).join(", ");
+
+// Calendar file. All-day unless the host has confirmed start/end times AND a time zone (never guessed).
+export function eventIcs(e, { reminder = false } = {}) {
+  const d = (iso) => iso.replace(/-/g, "");
+  const next = (iso) => new Date(Date.parse(`${iso}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  const esc = (t) => String(t).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+  const src = e.sources[0];
+  const stamp = `${d(src.checked)}T000000Z`;
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BoulderTree//Regional Beta//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", `UID:${e.slug}${reminder ? "-book-by" : ""}@bouldertree.invalid`, `DTSTAMP:${stamp}`];
+  if (reminder) {
+    lines.push(`DTSTART;VALUE=DATE:${d(e.hotel.bookBy)}`, `DTEND;VALUE=DATE:${d(next(e.hotel.bookBy))}`, `SUMMARY:${esc(`Last day to book the group rate: ${e.title}`)}`, `DESCRIPTION:${esc(`${e.hotel.name}. Booking link and details: ${src.url}`)}`);
+  } else {
+    const timed = known(e.startTime) && known(e.endTime) && known(e.timezone);
+    lines.push(timed ? `DTSTART;TZID=${e.timezone}:${d(e.startDate)}T${e.startTime.replace(":", "")}00` : `DTSTART;VALUE=DATE:${d(e.startDate)}`,
+      timed ? `DTEND;TZID=${e.timezone}:${d(e.endDate)}T${e.endTime.replace(":", "")}00` : `DTEND;VALUE=DATE:${d(next(e.endDate))}`,
+      `SUMMARY:${esc(e.title)}`, `LOCATION:${esc([known(e.venue) ? e.venue : "", place(e)].filter(Boolean).join(", "))}`, `DESCRIPTION:${esc(`Hosted by ${e.host} - details: ${src.url}`)}`);
+  }
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+// schema.org Event: confirmed facts only (no prices, no times, no venue unless confirmed).
+export function eventJsonLd(e) {
+  const address = { "@type": "PostalAddress", addressLocality: e.city };
+  if (known(e.stateCode)) address.addressRegion = e.stateCode;
+  if (known(e.country)) address.addressCountry = e.country;
+  const timed = known(e.startTime) && known(e.endTime);
+  const ld = {
+    "@context": "https://schema.org", "@type": "Event", name: e.title,
+    startDate: timed ? `${e.startDate}T${e.startTime}` : e.startDate, endDate: timed ? `${e.endDate}T${e.endTime}` : e.endDate,
+    eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: { "@type": "Place", name: known(e.venue) ? e.venue : place(e), address },
+    organizer: { "@type": "Organization", name: e.host, ...(C.isHttp(e.hostUrl) ? { url: e.hostUrl } : {}) },
+    url: e.sources[0].url,
+  };
+  if (known(e.summary)) ld.description = e.summary;
+  return ld;
+}
+
+// A link to another website, as a big plain button that says where it goes.
+const outButton = (url, label, site, cls = "btn big") => `<a class="${cls}" href="${C.esc(url)}" target="_blank">${C.esc(label)}<span class="newtab"> (opens ${C.esc(site)} in a new tab)</span></a>`;
+const bizDisclaimer = (region, business) => (G(region).externalLinkDisclaimer ? `<p class="hint disclaimer">${withBadges(G(region).externalLinkDisclaimer.split("{business}").join(business))}</p>` : "");
+const factRow = (label, v, badgeLabel) => `<dt>${C.esc(label)}</dt><dd>${known(v) ? C.esc(v) : `${C.badge(badgeLabel || "not posted yet")}`}</dd>`;
+
+function eventCard(e, up, heading = "h2") {
+  return `<div class="card accent event-card">
+  <${heading}><a href="${up}events/${e.slug}/index.html">${C.esc(e.title)}</a></${heading}>
+  <p class="when"><strong>${C.esc(dateRange(e))}</strong> · ${C.esc(place(e))}</p>
+  ${known(e.hotel.bookBy) ? `<p>Group-rate hotel rooms: book by <strong>${C.esc(longDate(e.hotel.bookBy))}</strong>.</p>` : ""}
+  <p><a class="btn" href="${up}events/${e.slug}/index.html">Event details${C.isHttp(e.hotel.bookingUrl) ? " and room reservation" : ""}</a></p>
+</div>`;
+}
+
+function eventPageBody(e, region) {
+  const h = e.hotel, reg = e.registration;
+  const timesKnown = known(e.startTime) && known(e.endTime);
+  const reserve = C.isHttp(h.bookingUrl)
+    ? `<p>${outButton(h.bookingUrl, "Reserve your room", `${h.business}'s booking site`)}</p>
+  ${bizDisclaimer(region, h.business)}`
+    : `<p>Booking link: ${C.badge("not confirmed yet")} No button is shown until the host's official link is confirmed.${h.bookingPageHelp ? ` ${C.esc(h.bookingPageHelp)}` : ""}</p>`;
+  return `<h1>${C.esc(e.title)}</h1>
+${known(e.summary) ? `<p>${C.esc(e.summary)}</p>` : ""}
+${C.isHttp(h.bookingUrl) ? `<p><a class="btn" href="#reserve">Reserve your room${known(h.bookBy) ? `: book by ${C.esc(longDate(h.bookBy, true).replace(/^\w+, /, ""))}` : ""}</a></p>` : ""}
+<dl class="facts">
+  <dt>When</dt><dd>${C.esc(dateRange(e))}</dd>
+  <dt>Times</dt><dd>${timesKnown ? `${C.esc(C.to12h(e.startTime))} to ${C.esc(C.to12h(e.endTime))}` : `Daily times not posted yet ${C.badge("times")}`}</dd>
+  <dt>City</dt><dd>${C.esc(place(e))}</dd>
+  ${factRow("Venue", e.venue, "venue")}
+  <dt>Hosted by</dt><dd>${C.isHttp(e.hostUrl) ? `<a href="${C.esc(e.hostUrl)}">${C.esc(e.host)}</a>` : C.esc(e.host)}</dd>
+</dl>
+<p><a class="btn secondary" href="event.ics" download>Add to my calendar (.ics)</a></p>
+<p class="hint">${timesKnown ? "Uses the host's posted times and time zone." : "Saved as an all-day event for each day, because the host has not posted times yet."}</p>
+
+<section class="card accent" id="reserve" aria-labelledby="reserve-h">
+  <h2 id="reserve-h">Reserve your room</h2>
+  <dl class="facts">
+    ${factRow("Hotel", h.name, "hotel")}
+    ${factRow(h.rateLabel || "Rate", h.rate, "rate")}
+    <dt>Book by</dt><dd>${known(h.bookBy) ? `<strong>${C.esc(longDate(h.bookBy))}</strong> (last day for the group rate)` : C.badge("deadline")}</dd>
+    ${factRow("Group code", h.code, "code")}
+  </dl>
+  ${reserve}
+  ${known(h.bookBy) ? `<p><a class="btn secondary" href="book-by.ics" download>Add the booking deadline to my calendar</a></p>` : ""}
+  ${h.bookingPageNotes?.length ? `<h3>From the hotel's booking page</h3><ul>${h.bookingPageNotes.map((n) => `<li>${C.esc(n)}</li>`).join("")}</ul>${C.isHttp(h.bookingUrl) && h.bookingPageHelp ? `<p class="hint">${C.esc(h.bookingPageHelp)}</p>` : ""}` : ""}
+  ${G(region).eventsDisclaimer ? `<p class="hint">${withBadges(G(region).eventsDisclaimer)}</p>` : ""}
+</section>
+
+<section class="card" id="register" aria-labelledby="register-h">
+  <h2 id="register-h">Register for the event</h2>
+  ${C.isHttp(reg.url) ? `<p>${outButton(reg.url, "Register", "the host's registration page")}</p>` : `<p>The host has not posted registration yet. ${C.badge("registration link")}</p>`}
+  <dl class="facts">${factRow("Prices", reg.prices, "prices")}${factRow("Register by", known(reg.deadline) ? longDate(reg.deadline) : reg.deadline, "deadline")}</dl>
+</section>
+
+<section class="card" id="access" aria-labelledby="access-h">
+  <h2 id="access-h">Accessibility and special needs</h2>
+  <p>${known(e.accessibility) ? C.esc(e.accessibility) : `Not posted yet ${C.badge("accessibility details")}. Ask the contact below about step-free access, seating, interpretation or other needs.`}</p>
+</section>
+
+<section class="card" id="contact" aria-labelledby="contact-h">
+  <h2 id="contact-h">Questions</h2>
+  <p>Contact the ${C.isHttp(e.contact.url) ? `<a href="${C.esc(e.contact.url)}">${C.esc(e.contact.role)}</a>` : C.esc(e.contact.role)}.</p>
+</section>
+
+<p class="hint">Sources: ${e.sources.map((s) => `<a href="${C.esc(s.url)}">${C.esc(s.label)}</a> (checked ${C.esc(longDate(s.checked))})`).join("; ")}. Details can change: the host's page is the official word.</p>`;
+}
+
 /* ---------- Reusable pieces ---------- */
 function meetingItem(m, i, up) {
   const tags = [C.esc(m.modeLabel), m.format === "open" ? "Open meeting" : m.format === "closed" ? "Closed meeting" : "", C.esc(m.areaName)].filter(Boolean);
@@ -236,6 +348,8 @@ export function buildBeta({ outDir = BETA_OUT } = {}) {
   const { feeds, errors } = loadFeeds();
   if (errors.length) return { errors };
   const { region, news, flyers } = feeds;
+  const events = (feeds.events?.items || []).slice().sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const featured = events.filter((e) => e.featured);
   const forks = listForks();
   const meetings = collectMeetings(region, forks);
   const files = new Map(); // relative path -> string | Buffer
@@ -258,6 +372,7 @@ export function buildBeta({ outDir = BETA_OUT } = {}) {
   <a href="meetings/index.html" data-metric="seekers:happening_next_view"><strong>Find a meeting</strong><span>By area, day, in person or online</span></a>
   <a href="newcomers/index.html"><strong>First meeting?</strong><span>What to expect, family and aftercare</span></a>
 </div>
+${featured.map((e) => eventCard(e, "")).join("\n")}
 <div class="card"><h2>Coming up next</h2><ul id="next-three" data-base="">${meetings.slice(0, 3).map((m) => `<li><span class="when">${C.esc(m.day)}, ${C.esc(m.timeLabel)}</span> · <a href="${m.href}">${C.esc(m.groupName)}</a> · ${C.esc(m.venueLabel)} · ${C.esc(m.modeLabel)}</li>`).join("") || "<li>No meetings with a confirmed time are listed yet.</li>"}</ul><p><a href="meetings/index.html">See all meetings</a></p></div>
 ${C.helpCard(region)}
 <div class="card"><h2>Meetings by area</h2><ul class="chips">${region.areas.map((a) => `<li><a href="areas/${C.esc(a.slug)}/index.html" data-metric="seekers:area_link_click">${C.esc(a.name)}</a></li>`).join("")}</ul></div>
@@ -302,6 +417,7 @@ ${C.newsList(news)}
 ${C.flyerGallery(flyers)}
 ${C.chairUpload(region)}
 ${C.strugglesForm(region)}
+<div class="card"><h2>Upcoming events</h2><p>Conventions with their official registration and hotel links: <a href="../events/index.html">see all events</a>.</p></div>
 ${C.conferenceCard(region)}
 ${region.conference2027?.enabled && G(region).eventsDisclaimer ? `<p class="hint">${withBadges(G(region).eventsDisclaimer)}</p>` : ""}
 <div class="card" id="bootstrapper">
@@ -481,6 +597,26 @@ ${g.traditionSeven ? `<blockquote><p>&ldquo;${withBadges(g.traditionSeven)}&rdqu
   }));
 
   // 404
+  // Events: one page per event, plus calendar files
+  files.set("events/index.html", page({
+    path: "events/index.html", region, data: data(), crumbs: [["index.html", name], ["", "Events"]],
+    title: `Events · ${name}`, description: `Upcoming conventions and events, with official registration and hotel links.`,
+    body: `<h1>Upcoming events</h1>
+<p>Each event page shows the dates, the official hotel and registration links, and what is not confirmed yet.</p>
+${events.map((e) => eventCard(e, "../")).join("\n") || "<p>No upcoming events are listed yet.</p>"}`,
+  }));
+  for (const e of events) {
+    files.set(`events/${e.slug}/index.html`, page({
+      path: `events/${e.slug}/index.html`, region, data: data(), jsonld: eventJsonLd(e),
+      crumbs: [["index.html", name], ["events/index.html", "Events"], ["", e.title]],
+      title: `${e.title} · ${name}`,
+      description: `${e.title}: ${dateRange(e)}, ${place(e)}. Dates, hotel group rate and booking deadline, registration and contact.`,
+      body: eventPageBody(e, region),
+    }));
+    files.set(`events/${e.slug}/event.ics`, eventIcs(e));
+    if (known(e.hotel.bookBy)) files.set(`events/${e.slug}/book-by.ics`, eventIcs(e, { reminder: true }));
+  }
+
   files.set("404.html", page({
     path: "404.html", region, data: data(), title: `Page not found · ${name}`, description: "Page not found.",
     body: `<h1>Page not found</h1><p>Try the <a href="index.html">home page</a> or <a href="meetings/index.html">find a meeting</a>.</p>`,
