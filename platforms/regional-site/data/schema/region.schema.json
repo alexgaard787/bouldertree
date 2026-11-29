@@ -14,6 +14,7 @@
     "councilName": { "$ref": "common.defs.json#/$defs/safeText" },
     "shortName": { "$ref": "common.defs.json#/$defs/safeText" },
     "regionBoundaryNote": { "$ref": "common.defs.json#/$defs/verifiableText" },
+    "firstMeetingRequirement": { "$ref": "common.defs.json#/$defs/verifiableText", "description": "Your fellowship's own wording of its membership requirement, shown on 'What to expect'. Optional; omitted if missing or [VERIFY]." },
     "hotline": {
       "type": "object", "additionalProperties": false, "required": ["label", "number", "helpPageUrl"],
       "properties": {

@@ -88,7 +88,7 @@
   function buildJsonLd(cfg) {
     var MODE = { "in-person": "https://schema.org/OfflineEventAttendanceMode", online: "https://schema.org/OnlineEventAttendanceMode", hybrid: "https://schema.org/MixedEventAttendanceMode" };
     var FREQ = { weekly: "P1W", biweekly: "P2W", monthly: "P1M" };
-    var LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Zoom Hybrid" };
+    var LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Online Hybrid" };
     var fellowship = real(cfg.fellowship) || "Recovery fellowship", groupName = real(cfg.groupName) || "Local Group";
     var site = isHttp(cfg.links && cfg.links.website) ? cfg.links.website.replace(/#.*$/, "") : "";
     var orgId = site + "#group", region = real(cfg.region), area = real(cfg.area), venue = real(cfg.venueLabel), loc = cfg.venueLocality || {};
@@ -120,7 +120,7 @@
         var pl = { "@type": "Place", name: venue }; if (Object.keys(ad).length > 1) pl.address = ad; locs.push(pl);
       }
       if (att === "online" || att === "hybrid") {
-        var vl = { "@type": "VirtualLocation", name: groupName + " Zoom room (link shared by the group)" };
+        var vl = { "@type": "VirtualLocation", name: groupName + " online meeting (link shared by the group)" };
         if (isHttp(cfg.links && cfg.links.onlineMeetingUrl)) vl.url = cfg.links.onlineMeetingUrl; locs.push(vl);
       }
       if (locs.length) ev.location = locs.length === 1 ? locs[0] : locs;

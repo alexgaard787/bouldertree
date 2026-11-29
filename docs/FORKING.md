@@ -34,7 +34,7 @@ Edit `news.json` and `flyers.json` (same folder) with real, approved items when 
    node scripts/bootstrap-group.js path/to/your-group.json   # writes forks/<slug>/
    node scripts/build-region.js                              # writes platforms/regional-site/site/index.html
    ```
-   Generate group pages first so the hub lists them. Update the `build:forks` script in `package.json` to list your configs.
+   Or simply put each group's file at `forks/<slug>/group.json` and run `npm run build`: it finds every group file, makes each page, then rebuilds the regional page and the beta site.
 4. Remove the sample group (`examples/bottom-line-club-101*`, `forks/bottom-line-club-101/`) when you no longer want it, and adjust the fixtures and tests that reference it.
 
 ## 4. Adapt the guardrails (only to make them fit, never to loosen anonymity)

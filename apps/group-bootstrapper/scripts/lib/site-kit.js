@@ -63,7 +63,8 @@ export function meetingsForRuntime(cfg, labelSuffix = "") {
       time24: to24(m.time),
       timeLabel: C.to12h(to24(m.time)),
       durationMinutes: Number.isInteger(m.durationMinutes) ? m.durationMinutes : null,
-      label: `${cfg.groupName} · ${cfg.venueLabel}${m.attendance === "hybrid" ? " + Zoom" : ""}${labelSuffix}`,
+      format: m.format,
+      label: `${cfg.groupName} · ${cfg.venueLabel}${m.attendance === "hybrid" ? " + online" : ""}${labelSuffix}`,
     }));
 }
 

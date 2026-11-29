@@ -5,13 +5,13 @@
     "day": 2,
     "time": "19:30",
     "types": [
-      "O",
-      "ONL"
+      "O"
     ],
     "location": "Club 101",
     "region": "Austin / Central Texas",
     "group": "Bottom Line",
     "city": "Austin",
-    "state": "TX"
+    "state": "TX",
+    "country": "US"
   }
 ]

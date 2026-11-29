@@ -19,6 +19,7 @@ Contact: one role-based service alias only (for example `web@[your-domain]`) `[V
 - Domain registrar, hosting, the GitHub organization or repository, and the email alias are all owned by the **group**, with logins kept in **one shared group vault** `[VERIFY - Manual Lookup Needed: which vault]`.
 - **Two-person rule:** at least two current servants hold admin on every account. Never one; never a former servant.
 - No paid ads, sponsors, affiliate links or outside endorsements (self-support, non-affiliation).
+- **Recommended:** turn on branch protection for `main` (Settings → Branches): require a pull request, one approval from the other admin, and the "Validate group configs and guardrails" check. `[VERIFY - Manual Lookup Needed: done?]`
 - Licence: code is MIT (`LICENSE`), prose is CC-BY-4.0 (`LICENSE-docs`). Council approval of this choice for your fork: `[VERIFY - Manual Lookup Needed]`.
 
 ## 3. Editing content without code
@@ -30,6 +31,8 @@ The regional details live in `platforms/regional-site/data/` (each file is check
 - `region.json`: region and area names, the official hotline, links, the conference card
 
 Each local group with its own page has one file: `forks/<group>/group.json` (made from a copy of `apps/group-bootstrapper/examples/bottom-line-club-101.v2.json`). See `docs/HOW-TO-MAKE-YOUR-GROUP-SITE.md`.
+
+The "Rebuild pages" button appears under Actions only after `.github/workflows/rebuild-pages.yml` is on the default branch (main). Until then the Web Servant runs `npm run build` instead.
 
 Steps on github.com: open the file → pencil icon → change only the text between quotes → "Propose changes" (this makes a branch) → open **Actions → Rebuild pages → Run workflow** on that branch → when it is green, open a pull request → the other admin approves and merges. The checks (schemas, anonymity scan, links, structured data, hygiene) must pass. If a check fails, do not override it; ask the alternate.
 

@@ -67,14 +67,17 @@ export function meetingGuideFeed(meetings, forks) {
   const cfgOf = Object.fromEntries(forks.map((f) => [f.slug, f.cfg]));
   return meetings.map((m) => {
     const cfg = cfgOf[m.groupSlug];
-    const types = [m.format === "open" ? "O" : m.format === "closed" ? "C" : null, /online|hybrid/.test(m.attendance) ? "ONL" : null].filter(Boolean);
+    // "ONL" (online) only when a confirmed online link exists; otherwise people could not join anyway.
+    const onlineUrl = C.isHttp(cfg.links?.onlineMeetingUrl) ? cfg.links.onlineMeetingUrl : null;
+    const types = [m.format === "open" ? "O" : m.format === "closed" ? "C" : null, onlineUrl && /online|hybrid/.test(m.attendance) ? "ONL" : null].filter(Boolean);
     const row = { name: cfg.groupName, slug: m.id, day: DAY_NAMES.indexOf(m.day), time: m.time24, types, location: m.venueLabel, region: m.areaName, group: cfg.groupName };
     if (m.timezone) row.timezone = m.timezone;
     if (m.durationMinutes) { const t = new Date(Date.UTC(2000, 0, 1, +m.time24.slice(0, 2), +m.time24.slice(3) + m.durationMinutes)); row.end_time = t.toISOString().slice(11, 16); }
     if (!C.isVerify(cfg.venueAddress) && cfg.venueAddress) row.formatted_address = cfg.venueAddress;
     if (C.isHttp(cfg.links?.onlineMeetingUrl)) row.conference_url = cfg.links.onlineMeetingUrl;
     if (m.city) row.city = m.city;
-    if (cfg.venueLocality && !C.isVerify(cfg.venueLocality.state)) row.state = cfg.venueLocality.state;
+    if (cfg.venueLocality && cfg.venueLocality.state && !C.isVerify(cfg.venueLocality.state)) row.state = cfg.venueLocality.state;
+    if (cfg.venueLocality && cfg.venueLocality.country && !C.isVerify(cfg.venueLocality.country)) row.country = cfg.venueLocality.country;
     return row;
   });
 }
@@ -95,6 +98,7 @@ const NAV = [
 
 function page({ path, title, description, region, body, jsonld = null, data, extraScripts = "", crumbs = [], hasHelpCard = false, robots = "noindex, nofollow" }) {
   const up = "../".repeat(path.split("/").length - 1); // relative prefix back to the site root
+  const theme = themeColor(region);
   const navLinks = NAV.map(([href, label]) => `<li><a href="${up}${href}"${href === path ? ' aria-current="page"' : ""}>${C.esc(label)}</a></li>`).join("");
   const crumbHtml = crumbs.length
     ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${crumbs.map(([href, label], i) => `<li>${i === crumbs.length - 1 ? `<span aria-current="page">${C.esc(label)}</span>` : `<a href="${up}${href}">${C.esc(label)}</a>`}</li>`).join("")}</ol></nav>`
@@ -110,7 +114,7 @@ function page({ path, title, description, region, body, jsonld = null, data, ext
 <!-- BETA: keep noindex until the service body approves launch and every [VERIFY] item is confirmed. -->
 <meta name="robots" content="${robots}">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#00594F">
+<meta name="theme-color" content="${theme}">
 <meta name="generator" content="BoulderTree build-beta.js (${VERSION})">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta property="og:title" content="${C.esc(title)}">
@@ -151,7 +155,16 @@ ${C.scriptJson(data)}
 ${extraScripts}<script src="${up}assets/app.js"></script>
 </body>
 </html>
-`.replace(/[ \t]+$/gm, "");
+`.replace(/[ \t]+$/gm, "").replace(/<a\b[^>]*>/g, externalRel);
+}
+
+// Brand colour from region.json (brand.primaryColor), with a safe default.
+export const themeColor = (region) => (/^#[0-9A-Fa-f]{6}$/.test(region.brand?.primaryColor || "") ? region.brand.primaryColor : "#00594F");
+
+// Every link to another website opens without sharing where the visitor came from.
+export function externalRel(tag) {
+  if (!/\bhref="https?:\/\//i.test(tag)) return tag;
+  return tag.replace(/\s+rel="[^"]*"/i, "").replace(/^<a\b/, '<a rel="noopener noreferrer"');
 }
 
 /* ---------- Reusable pieces ---------- */
@@ -245,7 +258,7 @@ ${meetingList(meetings, all, "../")}
     body: `<h1>New? Start here</h1>
 <p>You are welcome here. You do not need to have anything figured out.</p>
 ${C.helpCard(region)}
-${C.firstMeetingCard().replace("<details id=\"first-meeting-details\">", "<details id=\"first-meeting-details\" open>")}
+${C.firstMeetingCard("", region).replace("<details id=\"first-meeting-details\">", "<details id=\"first-meeting-details\" open>")}
 ${C.aftercareFamily(region, "../meetings/index.html")}`,
   }));
 
@@ -301,7 +314,7 @@ ${C.lightboxAndPrintSheet()}`,
 ${idx.length ? meetingList(meetings, idx, "../../").replace('id="meeting-list"', 'id="area-meetings"').replace('id="results-note" role="status"', 'role="status"').replace('id="finder-empty" hidden', "hidden") : `<p class="empty">No group in this area has a page here yet. Use the regional meeting list ${C.isHttp(region.links.meetingFinder) ? `<a href="${C.esc(region.links.meetingFinder)}">open</a>` : C.badge("meeting finder link")} or call the regional hotline. Groups can add a page with one file; see the service page.</p>`}
 <p><a class="btn secondary" href="../../meetings/index.html?area=${C.esc(a.slug)}">Filter these in the meeting finder</a></p>
 <div class="card"><h2>Local information</h2><p>Area page link ${C.isHttp(a.url) ? `<a href="${C.esc(a.url)}">open</a>` : C.badge("area URL")} · Local hotline: the regional hotline serves this area ${C.badge("area hotline")}</p></div>
-${C.firstMeetingCard()}`,
+${C.firstMeetingCard("", region)}`,
     }));
   }
 
@@ -330,7 +343,7 @@ ${C.firstMeetingCard()}`,
   <div class="actions">${gm.map(([m, i]) => `<button class="btn secondary" type="button" data-ics="${i}">Add ${C.esc(m.day)} meeting to calendar</button>`).join(" ")}</div>
   <p class="hint">${C.esc(cfg.seventhTraditionNote || "")}</p>
 </div>
-${C.firstMeetingCard()}
+${C.firstMeetingCard("", region)}
 ${C.newsList(news, { inheritedNote: "Shared from the regional site automatically." })}
 <p><a href="../../service/index.html#flyers">Regional flyers</a> · <a href="../../service/index.html#struggles">Group struggles and website ideas form</a></p>`,
     }));
@@ -365,7 +378,7 @@ ${C.newsList(news, { inheritedNote: "Shared from the regional site automatically
   files.set("meetings.json", JSON.stringify(meetingGuideFeed(meetings, forks), null, 2) + "\n");
   files.set("manifest.webmanifest", JSON.stringify({
     name: region.shortName, short_name: region.regionName, start_url: "./index.html", scope: "./", display: "standalone",
-    background_color: "#FFFFFF", theme_color: "#00594F", description: `Meetings and help across the ${region.regionName}.`,
+    background_color: "#FFFFFF", theme_color: themeColor(region), description: `Meetings and help across the ${region.regionName}.`,
     icons: [{ src: "assets/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
   }, null, 2) + "\n");
   const { css, js, previewJs } = assets();

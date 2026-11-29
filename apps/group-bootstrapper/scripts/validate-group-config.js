@@ -157,7 +157,7 @@ const MODE = {
   hybrid: "https://schema.org/MixedEventAttendanceMode",
 };
 const FREQ = { weekly: "P1W", biweekly: "P2W", monthly: "P1M" };
-const MODE_LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Zoom Hybrid" };
+const MODE_LABEL = { "in-person": "In-Person", online: "Online", hybrid: "In-Person & Online Hybrid" };
 
 export function to24h(t) {
   if (!t || isVerify(t)) return undefined;
@@ -231,7 +231,7 @@ export function buildJsonLd(cfg) {
       }
     }
     if (attendance === "online" || attendance === "hybrid") {
-      const vl = { "@type": "VirtualLocation", name: `${groupName} Zoom room (link shared by the group)` };
+      const vl = { "@type": "VirtualLocation", name: `${groupName} online meeting (link shared by the group)` };
       if (isHttp(cfg?.links?.onlineMeetingUrl)) vl.url = cfg.links.onlineMeetingUrl;
       locations.push(vl);
     }

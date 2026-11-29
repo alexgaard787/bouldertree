@@ -281,7 +281,7 @@
       // Floating local time (no TZID) while the meeting timezone is [VERIFY].
       download((DATA.slug || "meeting") + ".ics", "text/calendar", ics([[
         "DTSTART:" + dt, "DURATION:PT" + (mt.durationMinutes || 60) + "M", "RRULE:FREQ=WEEKLY;BYDAY=" + mt.day.slice(0, 2).toUpperCase(),
-        "SUMMARY:" + icsEscape(mt.label), "DESCRIPTION:" + icsEscape("Open to all. No dues or fees. Timezone, address, and Zoom link: see the group page.")
+        "SUMMARY:" + icsEscape(mt.label), "DESCRIPTION:" + icsEscape((mt.format === "closed" ? "Closed meeting, for people who want to stop using." : mt.format === "open" ? "Open meeting: anyone may attend." : "") + " No dues or fees. Time zone, address, and online link: see the group page.")
       ]]));
     });
   }
@@ -486,7 +486,7 @@
     return ["BEGIN:VEVENT", "UID:" + (mt.id || "meeting-" + i) + "@bouldertree.invalid", "DTSTAMP:" + stamp, start,
       "DURATION:PT" + (mt.durationMinutes || 60) + "M", "RRULE:FREQ=WEEKLY;BYDAY=" + mt.day.slice(0, 2).toUpperCase(),
       "SUMMARY:" + icsEsc(mt.label),
-      "DESCRIPTION:" + icsEsc("Open to all who want to stop using. No dues or fees. Address and online link: see the group page." + (mt.timezone ? "" : " Time is the venue's local time.")),
+      "DESCRIPTION:" + icsEsc((mt.format === "closed" ? "Closed meeting, for people who want to stop using." : mt.format === "open" ? "Open meeting: anyone may attend." : "") + " No dues or fees. Address and online link: see the group page." + (mt.timezone ? "" : " Time is the venue's local time.")),
       "END:VEVENT"];
   }
   function icsFor(list) {

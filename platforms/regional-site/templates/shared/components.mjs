@@ -53,16 +53,18 @@ export function helpCard(region) {
   </div>`;
 }
 
-export function firstMeetingCard(extra = "") {
+export function firstMeetingCard(extra = "", region = null) {
+  // The membership-requirement sentence comes from region.json (firstMeetingRequirement), never from core code.
+  const req = region && region.firstMeetingRequirement && !isVerify(region.firstMeetingRequirement) ? `<li>${esc(region.firstMeetingRequirement)}</li>` : "";
   return `<div class="card" id="first-meeting">
     <details id="first-meeting-details">
       <summary><strong>First Meeting? What to Expect</strong></summary>
       <ul class="checks">
-        <li>The only requirement is a desire to stop using cocaine and all other mind-altering substances.</li>
+        ${req}
         <li>There are no dues or fees. A basket may go around; you never have to put anything in it.</li>
         <li>You do not have to speak. You can just listen. You can say "I'll pass."</li>
         <li>You do not need to have anything figured out. Arrive a little early if you'd like to meet people.</li>
-        <li>On Zoom, you can keep your camera off and use just a first name.</li>
+        <li>Online, you can keep your camera off and use just a first name.</li>
         <li>When you are ready, you can choose a home group. Ask anyone after a meeting how that works.</li>
         ${extra}
       </ul>
@@ -119,7 +121,7 @@ function archiveList(flyers) {
   const past = flyers.archive || [];
   return `<details class="archive" id="flyer-archive">
       <summary>Past events (${past.length} archived)</summary>
-      ${past.length ? `<ul>${past.map((f) => `<li>${esc(f.title)} · ended ${esc(f.eventEndDate)}</li>`).join("")}</ul>` : "<p class=\"hint\">Flyers move here automatically the day after their event ends.</p>"}
+      ${past.length ? `<ul>${past.map((f) => `<li>${esc(f.title)} · ended ${esc(f.eventEndDate)}</li>`).join("")}</ul>` : "<p class=\"hint\">After an event ends, its flyer is flagged and the web servant moves it here (<code>npm run archive:flyers</code>).</p>"}
     </details>`;
 }
 
@@ -157,7 +159,7 @@ export function chairUpload(region) {
       </select>
       <label for="up-date">Event start date</label>
       <input type="date" id="up-date">
-      <label for="up-end">Event end date (the flyer is archived automatically after this date)</label>
+      <label for="up-end">Event end date (after this date the flyer is flagged for the web servant to archive)</label>
       <input type="date" id="up-end">
       <label for="up-area">City / area</label>
       <input type="text" id="up-area" autocomplete="off">
@@ -229,7 +231,7 @@ export function conferenceCard(region) {
     ? `<a class="btn" href="${esc(c.bookingUrl)}" rel="noopener" data-metric="sphere:conf_booking_click">Open the official room-block booking page</a>`
     : `<a class="btn" href="#conference" aria-disabled="true" id="conf-book" data-metric="sphere:conf_booking_click">Open the official room-block booking page</a> ${badge("booking URL")}`;
   return `<div class="card accent" id="conference">
-    <h3>${esc(c.title)}: Reserve a Room Now${upfront}</h3>
+    <h3>${esc(c.title)}: Reserve a Room Now${upfront}${region.isSample ? ' <span class="sample">SAMPLE</span>' : ""}</h3>
     <p>Reserving a room in the official conference block is described as needing <strong>no payment today</strong>. Booking early helps the fellowship meet its room-block quota so costs and room rates stay on track.</p>
     <dl class="facts">
       <dt>When</dt><dd>${esc(isVerify(c.monthYear) ? "" : c.monthYear)} ${isVerify(c.startDate) ? badge("dates") : `${esc(c.startDate)} to ${esc(c.endDate)}`}</dd>
@@ -277,7 +279,7 @@ export function footer(region, extra = "") {
 
 export function meetingSummary(m) {
   const time = to12h(m.time) || "[VERIFY]";
-  const mode = { hybrid: "In-Person + Zoom", "in-person": "In-Person", online: "Online" }[m.attendance] || "[VERIFY]";
+  const mode = { hybrid: "In-Person + Online", "in-person": "In-Person", online: "Online" }[m.attendance] || "[VERIFY]";
   return { day: isVerify(m.day) ? "[VERIFY]" : m.day, time, mode, format: m.format };
 }
 

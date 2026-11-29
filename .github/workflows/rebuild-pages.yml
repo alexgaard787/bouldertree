@@ -2,7 +2,8 @@
 # How to use: edit a file in platforms/regional-site/data/ or forks/<group>/group.json on a branch,
 # then open Actions -> "Rebuild pages" -> Run workflow -> pick that branch -> Run.
 # It regenerates every page, runs all the guardrail tests, and commits the rebuilt pages to the branch
-# only if every test passes. It never runs on main by itself and never publishes anything.
+# only if every test passes. It refuses to run on main and pushes only to the branch it was started on.
+# Note: GitHub shows this button only after this file is on the default branch (main).
 name: Rebuild pages
 
 on:
@@ -15,7 +16,7 @@ jobs:
   rebuild:
     name: Regenerate pages and run all checks
     runs-on: ubuntu-latest
-    if: github.ref != 'refs/heads/main'
+    if: github.ref_name != 'main' && github.ref_type == 'branch'
     defaults:
       run:
         working-directory: apps/group-bootstrapper
@@ -33,7 +34,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Regenerate group pages, the regional page and the beta site
+      - name: Refuse to run on main
+        if: github.ref_name == 'main'
+        run: |
+          echo "Run this on a branch, not main."
+          exit 1
+
+      - name: Regenerate every group page (forks/*/group.json), the regional page and the beta site
         run: npm run build
 
       - name: Run every guardrail test (anonymity, links, structured data, freshness)
@@ -45,4 +52,6 @@ jobs:
           git config user.name "bouldertree-bot"
           git config user.email "bouldertree@users.noreply.github.com"
           git add forks platforms/regional-site/site platforms/regional-site/beta-site
-          if git diff --cached --quiet; then echo "Pages were already up to date."; else git commit -m "Rebuild generated pages" && git push; fi
+          if git diff --cached --quiet; then echo "Pages were already up to date."; else git commit -m "Rebuild generated pages" && git push origin "HEAD:refs/heads/${BRANCH}"; fi
+        env:
+          BRANCH: ${{ github.ref_name }}

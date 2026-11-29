@@ -55,7 +55,7 @@ Requires Node.js 20 or newer.
 cd apps/group-bootstrapper
 npm ci
 npm run test:all     # validate configs, harness, generator, generated-page freshness, automations, hygiene
-npm run build        # regenerate forks/, platforms/regional-site/site/ and the multi-page beta-site/
+npm run build        # every forks/*/group.json -> group pages, then site/ and the multi-page beta-site/
 ```
 
 ## The included sample

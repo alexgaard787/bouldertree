@@ -29,7 +29,7 @@ const news = JSON.parse(readFileSync(join(repo, "platforms", "regional-site", "d
 const flyers = JSON.parse(readFileSync(join(repo, "platforms", "regional-site", "data", "flyers.json"), "utf8"));
 check(news.items.every((n) => html.includes(n.title.replace(/&/g, "&amp;").replace(/:/g, ":"))), `fork inherits all ${news.items.length} regional/world news items`);
 check(flyers.items.every((f) => html.includes(`data-title="${f.title}"`)), `fork inherits all ${flyers.items.length} regional/world flyers`);
-check(/Every Tuesday, 7:30 p\.m\./.test(html) && /In-Person \+ Zoom|on Zoom/.test(html), "fork shows the group's own meeting (Tuesday 7:30 p.m., hybrid)");
+check(/Every Tuesday, 7:30 p\.m\./.test(html) && /In-Person \+ Online|and online/.test(html), "fork shows the group's own meeting (Tuesday 7:30 p.m., hybrid)");
 check(html.includes('id="conference"'), "fork includes the inherited Aug 2027 conference card");
 // Determinism
 const again = run(join(root, "examples", "bottom-line-club-101.v2.json"), ["--check"]);

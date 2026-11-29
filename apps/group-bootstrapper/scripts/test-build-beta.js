@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import { buildBeta, collectMeetings, meetingGuideFeed, sitemapXml } from "./build-beta.js";
+import { buildBeta, collectMeetings, externalRel, meetingGuideFeed, sitemapXml, themeColor } from "./build-beta.js";
 
 const res = buildBeta({ outDir: "/nonexistent" });
 const html = [...res.files].filter(([p]) => p.endsWith(".html"));
@@ -15,12 +15,15 @@ test("builds every expected page", () => {
   for (const p of ["manifest.webmanifest", "sw.js", "robots.txt", "meetings.json", "assets/app.js", "assets/site.css"]) assert.ok(res.files.has(p), p);
 });
 
-test("every page: strict CSP, noindex, no inline executable script, no external URLs in src/href", () => {
+test("every page: strict CSP, noindex, no inline executable script, nothing loaded from another site", () => {
   for (const [p, h] of html) {
     assert.match(h, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/, p);
     assert.match(h, /<meta name="robots" content="noindex, nofollow">/, p);
     for (const m of h.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)) assert.match(m[1], /type="application\/(ld\+)?json"/, `${p}: inline script ${m[0]}`);
-    for (const m of h.matchAll(/\b(?:src|href)="(https?:)?\/\//g)) assert.fail(`${p}: external reference ${m[0]}`);
+    // Resources (scripts, styles, fonts, icons, images, frames, embeds) must come from this site.
+    for (const m of h.matchAll(/<(script|link|img|iframe|object|source|video|audio)\b[^>]*\b(?:src|href|data)="(?:https?:)?\/\/[^"]*"/g)) assert.fail(`${p}: external resource ${m[0]}`);
+    // Plain links to other websites are fine, but must not pass along where the visitor came from.
+    for (const m of h.matchAll(/<a\b[^>]*href="https?:\/\/[^"]*"[^>]*>/g)) assert.match(m[0], /rel="noopener noreferrer"/, `${p}: ${m[0]}`);
   }
 });
 
@@ -32,6 +35,16 @@ test("every internal link points at a file the build writes", () => {
       assert.ok(res.files.has(target), `${p} -> ${href} (${target})`);
     }
   }
+});
+
+test("CSS loads nothing from another site; build adds rel to outside links", () => {
+  assert.ok(!/url\(\s*["']?(?:https?:)?\/\//.test(text("assets/site.css")));
+  assert.equal(externalRel('<a href="https://example.org/x" rel="noopener">'), '<a rel="noopener noreferrer" href="https://example.org/x">');
+  assert.equal(externalRel('<a href="../meetings/index.html">'), '<a href="../meetings/index.html">');
+  assert.equal(themeColor({ brand: { primaryColor: "#123456" } }), "#123456");
+  assert.equal(themeColor({}), "#00594F");
+  assert.match(text("index.html"), /<meta name="theme-color" content="#00594F">/);
+  assert.equal(JSON.parse(text("manifest.webmanifest")).theme_color, "#00594F");
 });
 
 test("JSON-LD parses and never carries [VERIFY]", () => {
@@ -61,13 +74,17 @@ test("meetings: only confirmed day/time, Meeting Guide feed shape, no guessed ti
     assert.ok(m.name && m.slug && Array.isArray(m.types));
     assert.ok(!JSON.stringify(m).includes("[VERIFY]"));
     assert.ok(!("timezone" in m), "timezone is [VERIFY] in the sample, so it must be left out");
+    assert.ok(!m.types.includes("ONL"), "no confirmed online link in the sample, so no ONL");
   }
+  assert.equal(feed[0].country, "US");
   const region = { areas: [{ slug: "a", name: "A" }] };
-  const forks = [{ slug: "g", cfg: { groupName: "G", areaSlug: "a", venueLabel: "V", venueAddress: "[VERIFY]", meetings: [{ day: "[VERIFY]", time: "19:00" }, { day: "Monday", time: "7:00 p.m.", attendance: "online", format: "closed", timezone: "America/Chicago" }] } }];
+  const forks = [{ slug: "g", cfg: { groupName: "G", areaSlug: "a", venueLabel: "V", venueAddress: "[VERIFY]", links: { onlineMeetingUrl: "https://example.org/meet" }, meetings: [{ day: "[VERIFY]", time: "19:00" }, { day: "Monday", time: "7:00 p.m.", attendance: "online", format: "closed", timezone: "America/Chicago" }] } }];
   const ms = collectMeetings(region, forks);
   assert.equal(ms.length, 1, "meeting with [VERIFY] day is dropped");
   const f = meetingGuideFeed(ms, forks)[0];
-  assert.deepEqual([f.day, f.time, f.timezone, f.types.join()], [1, "19:00", "America/Chicago", "C,ONL"]);
+  assert.deepEqual([f.day, f.time, f.timezone, f.types.join(), f.conference_url], [1, "19:00", "America/Chicago", "C,ONL", "https://example.org/meet"]);
+  const noLink = [{ ...forks[0], cfg: { ...forks[0].cfg, links: {} } }];
+  assert.equal(meetingGuideFeed(collectMeetings(region, noLink), noLink)[0].types.join(), "C", "online meeting without a confirmed link: no ONL");
 });
 
 test("beta stays out of search engines until launch; sitemap only with a confirmed base URL", () => {

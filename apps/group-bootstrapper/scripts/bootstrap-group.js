@@ -16,7 +16,7 @@
  *   --check  exit 1 if the committed fork differs from a fresh build (used in CI); writes nothing
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { C, FORKS_DIR, HARNESS, REPO, SITE_DIR, assets, loadFeeds, meetingsForRuntime, sha256, template } from "./lib/site-kit.js";
@@ -58,7 +58,7 @@ export function bootstrapGroup(groupFile, { outRoot = FORKS_DIR } = {}) {
     return `<dl class="facts">
       <dt>When</dt><dd>Every ${C.esc(s.day)}, ${C.esc(s.time)} ${C.isVerify(m.timezone) ? C.badge("timezone") : `(${C.esc(m.timezone)})`}</dd>
       ${inPerson ? `<dt>Where</dt><dd>${C.esc(cfg.venueLabel)}${C.isVerify(loc.city) || !loc.city ? "" : `, ${C.esc(loc.city)}${loc.state && !C.isVerify(loc.state) ? `, ${C.esc(loc.state)}` : ""}`} ${cfg.venueAddress && !C.isVerify(cfg.venueAddress) ? `· ${C.esc(cfg.venueAddress)}` : C.badge("street address")}</dd>` : ""}
-      ${online ? `<dt>Online</dt><dd>Zoom, at the same time ${C.isHttp(cfg.links?.onlineMeetingUrl) ? `<a href="${C.esc(cfg.links.onlineMeetingUrl)}">Join on Zoom</a>` : C.badge("Zoom link")}</dd>` : ""}
+      ${online ? `<dt>Online</dt><dd>Online, at the same time ${C.isHttp(cfg.links?.onlineMeetingUrl) ? `<a href="${C.esc(cfg.links.onlineMeetingUrl)}">Join online</a>` : C.badge("online link")}</dd>` : ""}
       <dt>Format</dt><dd>${m.format === "open" ? "Open meeting. Anyone can attend, including family and friends." : m.format === "closed" ? "Closed meeting, for people who want to stop using." : C.badge("format")} No pressure to speak.</dd>
       <dt>Cost</dt><dd>Free. No dues or fees. ${C.esc(C.isVerify(cfg.seventhTraditionNote) || !cfg.seventhTraditionNote ? "" : cfg.seventhTraditionNote)}</dd>
     </dl>`;
@@ -66,15 +66,15 @@ export function bootstrapGroup(groupFile, { outRoot = FORKS_DIR } = {}) {
 
   const fellowship = cfg.fellowship && !C.isVerify(cfg.fellowship) ? cfg.fellowship : region.fellowship;
   const meetings = meetingsForRuntime(cfg);
-  const tagline = `${sum.day}s at ${sum.time}, ${sum.mode === "In-Person + Zoom" ? `in person at ${cfg.venueLabel} and on Zoom` : sum.mode === "Online" ? "online" : `in person at ${cfg.venueLabel}`}.`;
+  const tagline = `${sum.day}s at ${sum.time}, ${sum.mode === "In-Person + Online" ? `in person at ${cfg.venueLabel} and online` : sum.mode === "Online" ? "online" : `in person at ${cfg.venueLabel}`}.`;
   const { css, js } = assets();
   const inheritedNote = `Inherited automatically from the ${region.councilName}. Updates on the regional site appear here on the next build.`;
   const vars = {
     TITLE: `${cfg.groupName} at ${cfg.venueLabel} · ${region.shortName}`,
-    DESCRIPTION: `${cfg.groupName} meets ${sum.day}s at ${sum.time} at ${cfg.venueLabel}${sum.mode === "In-Person + Zoom" ? " and on Zoom" : ""}. ${m0.format === "open" ? "Open meeting. " : ""}No dues or fees, no pressure to speak. Part of the ${region.shortName}.`,
+    DESCRIPTION: `${cfg.groupName} meets ${sum.day}s at ${sum.time} at ${cfg.venueLabel}${sum.mode === "In-Person + Online" ? " and online" : ""}. ${m0.format === "open" ? "Open meeting. " : ""}No dues or fees, no pressure to speak. Part of the ${region.shortName}.`,
     JSONLD: C.scriptJson(groupJsonLd),
     CSS: css,
-    HELPBAR: C.helpBar(region, `Happening Next: ${sum.day} ${sum.time} · ${cfg.venueLabel}${sum.mode === "In-Person + Zoom" ? " + Zoom" : ""}`),
+    HELPBAR: C.helpBar(region, `Happening Next: ${sum.day} ${sum.time} · ${cfg.venueLabel}${sum.mode === "In-Person + Online" ? " + online" : ""}`),
     REGION_HREF: regionHref,
     AREA_HREF: areaHref,
     SHORT_NAME: region.shortName,
@@ -87,7 +87,7 @@ export function bootstrapGroup(groupFile, { outRoot = FORKS_DIR } = {}) {
     HELP_CARD: C.helpCard(region),
     MEETINGS: meetingsHtml,
     WELCOME_COPY: C.isVerify(cfg.welcomeCopy) || !cfg.welcomeCopy ? "All are welcome." : cfg.welcomeCopy,
-    FIRST_MEETING: C.firstMeetingCard(`<li>At ${C.esc(cfg.groupName)}, newcomers and anyone looking for a home group are welcome.</li>`),
+    FIRST_MEETING: C.firstMeetingCard(`<li>At ${C.esc(cfg.groupName)}, newcomers and anyone looking for a home group are welcome.</li>`, region),
     AFTERCARE_FAMILY: C.aftercareFamily(region, areaHref),
     NEWS: C.newsList(news, { inheritedNote }),
     FLYERS: C.flyerGallery(flyers, { inheritedNote }),
@@ -124,7 +124,9 @@ export function bootstrapGroup(groupFile, { outRoot = FORKS_DIR } = {}) {
 
 export function writeFork(res) {
   const { forkDir, files } = res;
-  if (existsSync(forkDir) && !existsSync(join(forkDir, "fork.manifest.json"))) {
+  // A folder holding only a volunteer's new group.json is a request for a page: allowed.
+  const onlyConfig = existsSync(forkDir) && readdirSync(forkDir).every((n) => n === "group.json");
+  if (existsSync(forkDir) && !existsSync(join(forkDir, "fork.manifest.json")) && !onlyConfig) {
     throw new Error(`${forkDir} exists but was not generated by bootstrap-group.js (no fork.manifest.json); refusing to overwrite`);
   }
   const tmp = `${forkDir}.tmp-${process.pid}`;
